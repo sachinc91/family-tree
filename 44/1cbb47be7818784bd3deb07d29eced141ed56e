@@ -1,0 +1,46 @@
+apps/web/vite.config.ts
+  s_61f8ac60c440ba::t_cb31d1ca43f0c5 5-6,11-22
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_c2db6268717628 32-34
+  s_61f8ac60c440ba::t_8c7415ea5f2e66 31,35
+docs/set-admin-password.md
+  s_61f8ac60c440ba::t_1615a52e028b00 60
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_087781e69c01af 4,9-10,14
+packages/shared/src/messages.ts
+  s_61f8ac60c440ba::t_d0654818d790a4 5
+e2e/fixtures/test-data.ts
+  s_61f8ac60c440ba::t_a6e20c75f17e1e 23-24
+e2e/tests/uow-02-password.spec.ts
+  s_61f8ac60c440ba::t_f01e50ed1c2585 5,10-15
+apps/api/migrations/0002_sessions_and_lockout.sql
+  s_61f8ac60c440ba::t_d0654818d790a4 1-14
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_d0654818d790a4 14-18
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_c2db6268717628 1-4,6-12,15-34
+e2e/tests/uow-03-sessions.spec.ts
+  s_61f8ac60c440ba::t_e9b4df7fbbf171 1-234
+e2e/tests/uow-01-sign-in.spec.ts
+  s_61f8ac60c440ba::t_f01e50ed1c2585 9,12-17
+apps/api/src/auth.ts
+  s_61f8ac60c440ba::t_bff9872cd302de 1-3,6,8,12,15-26,51-84,96-99,109-115,122,125-135,148,152-178
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_9bbb311deeefbe 42-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "441cbb47be7818784bd3deb07d29eced141ed56e",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
