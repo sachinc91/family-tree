@@ -19,19 +19,19 @@ jobs:
       - run: corepack pnpm --filter @family-tree/e2e exec playwright install --with-deps chromium
       - name: Type-check
         run: |
-          for d in apps/api apps/web e2e; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done
+          for d in apps/api apps/web e2e tools/hash-password; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done
           (cd apps/api && corepack pnpm exec tsc --noEmit -p test)
       - name: API tests
         run: corepack pnpm run test:api
       - name: End-to-end tests
         run: corepack pnpm run test:e2e
 
-  # Runs only on main, and only once the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+  # Runs only on master, and only once the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
   # repository secrets exist. Before the first deploy, replace the placeholder
   # database_id in apps/api/wrangler.jsonc with the real D1 database id (UOW-21 setup).
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
