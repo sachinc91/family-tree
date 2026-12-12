@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_61f8ac60c440ba::t_59991b6dbe2db3 30
+docs/set-admin-password.md
+  s_61f8ac60c440ba::t_0d227f3b232f07 13,20-36,41,47,52-54,56
+  s_61f8ac60c440ba::t_65baaf0fb5f4b4 55
+  s_61f8ac60c440ba::t_4f4a10b3b1b620 57
+apps/api/wrangler.jsonc
+  s_61f8ac60c440ba::t_0580f315f80830 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fd61e6c4a004d7d9f38d72ac7a57e8506391be9d",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
