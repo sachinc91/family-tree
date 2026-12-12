@@ -57,6 +57,6 @@ corepack pnpm exec wrangler d1 execute DB --remote --command "SELECT length(pass
 
 ## Notes
 
-- Changing the password doesn't sign out devices that are already signed in. Their sessions keep working until they expire, which is 30 days after sign-in.
+- Changing the password signs out every device that was signed in, including this one (9.2.8). Each one shows the sign-in screen next time it's used.
 - The site has no screen for changing or resetting the password (AC-ft-116). This command is the only way.
 - The hash strength (100,000 iterations) still needs to be confirmed against the free-plan CPU limit. It is open as OQ-55 (c).

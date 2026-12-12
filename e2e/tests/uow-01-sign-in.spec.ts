@@ -6,7 +6,14 @@
 // Seeded by fixtures/global-setup.ts: admin "admin" / "family-tree-77" and one
 // person, "Ravi Mehta". Every test starts in a fresh browser context: not signed in.
 import { expect, test, type Page } from "@playwright/test";
+import { clearSignInFailures } from "../fixtures/db.ts";
 import { ADMIN, SEEDED_PERSON, TEXT, TREE_SCREEN_TESTID } from "../fixtures/test-data.ts";
+
+// Added by UOW-03's test-first pass: forget wrong attempts so the lockout (9.2.6)
+// can't carry from one test to the next. Setup only; no assertion changed.
+test.beforeEach(() => {
+  clearSignInFailures();
+});
 
 async function signIn(page: Page, username: string, password: string) {
   await page.goto("/");

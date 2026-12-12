@@ -1,7 +1,35 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { signOut } from "./api.ts";
+
 /**
- * The tree screen (§8.1). In UOW-01 it is an empty area on purpose (owner, 2026-12-13):
- * the top bar arrives with UOW-03/04/13 and the tree itself with UOW-10.
+ * The tree screen (§8.1). §8 lists its top bar as: search box, "Add person", "Sign out".
+ * Only "Sign out" exists so far (UOW-03); search and "Add person" arrive with UOW-13 and
+ * UOW-04, and the tree itself with UOW-10. The tree area stays empty until then (owner,
+ * 2026-12-13).
+ *
+ * The top bar shows only while signed in: this screen is shown only then (App.tsx), and
+ * the sign-in screen has no top bar (9.2.5, §8.1).
  */
 export function TreeScreen() {
-  return <main data-testid="tree-screen" aria-label="Family tree" className="min-h-screen" />;
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+
+  async function onSignOut() {
+    setBusy(true);
+    await signOut();
+    // Ask the server again who is signed in: now nobody, so the sign-in screen shows (9.2.5).
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="flex items-center justify-end gap-2 border-b p-2">
+        <button type="button" onClick={onSignOut} disabled={busy} className="min-h-11 rounded border px-3">
+          Sign out
+        </button>
+      </header>
+      <main data-testid="tree-screen" aria-label="Family tree" className="flex-1" />
+    </div>
+  );
 }

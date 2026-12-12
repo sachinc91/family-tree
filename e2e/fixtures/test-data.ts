@@ -20,6 +20,8 @@ export const TEXT = {
   passwordLabel: "Password",
   signInButton: "Sign in",
   wrongCredentials: "Username or password is incorrect.", // 9.2.1
+  tooManyAttempts: "Too many attempts. Try again in 15 minutes.", // 9.2.6
+  signOutButton: "Sign out", // 9.2.5
 } as const;
 
 /** Test id the tree screen carries; the tree page lives at "/". */

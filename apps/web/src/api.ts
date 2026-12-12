@@ -28,3 +28,8 @@ export async function signIn(username: string, password: string): Promise<SignIn
     return { ok: false, message: null };
   }
 }
+
+/** DELETE /api/session (9.2.5): ends this browser's session. */
+export async function signOut(): Promise<void> {
+  await fetch("/api/session", { method: "DELETE" });
+}

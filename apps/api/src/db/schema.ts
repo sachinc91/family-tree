@@ -11,4 +11,9 @@ export const sessions = sqliteTable("sessions", {
   idHash: text("id_hash").primaryKey(),
   createdAt: text("created_at").notNull(),
   expiresAt: text("expires_at").notNull(),
+  passwordFingerprint: text("password_fingerprint"), // 9.2.8
+});
+
+export const signInFailures = sqliteTable("sign_in_failures", {
+  attemptedAt: text("attempted_at").notNull(), // 9.2.6
 });
