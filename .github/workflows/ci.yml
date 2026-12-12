@@ -27,8 +27,7 @@ jobs:
         run: corepack pnpm run test:e2e
 
   # Runs only on master, and only once the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
-  # repository secrets exist. Before the first deploy, replace the placeholder
-  # database_id in apps/api/wrangler.jsonc with the real D1 database id (UOW-21 setup).
+  # repository secrets exist.
   deploy:
     needs: test
     if: github.ref == 'refs/heads/master'

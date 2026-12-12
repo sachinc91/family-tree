@@ -10,30 +10,50 @@ From the project folder:
 corepack pnpm hash-password
 ```
 
-It asks for the password twice, without showing it on screen. It prints one line that starts with `pbkdf2-sha256$`. That line is the hash.
+It asks for the password twice, without showing it on screen. It prints one line that starts with `pbkdf2-sha256$`. That line is the hash. Copy the whole line.
 
 - If the two passwords don't match, it says "Passwords don't match. Nothing was hashed." Run it again.
 - An empty password is refused.
 
 ## 2. Put the hash in the database
 
-Use single quotes around the hash. It contains `$` signs, and the shell would change them inside double quotes.
+The hash contains `$` signs. If you paste it straight into a command, the shell treats each `$…` part as a variable and removes it, which saves a broken hash. So put the hash in a variable first, inside **single quotes**, then use the variable. This works the same in Git Bash and in PowerShell.
+
+Run these from `apps/api`.
+
+**Git Bash:**
+
+```sh
+H='<paste the whole hash here>'
+```
+
+**PowerShell:**
+
+```powershell
+$H = '<paste the whole hash here>'
+```
+
+Then, in either shell:
 
 **First time** (there's no admin row yet):
 
 ```sh
-cd apps/api
-corepack pnpm exec wrangler d1 execute DB --remote --command "INSERT INTO admin (username, password_hash) VALUES ('admin', '<paste hash here>');"
+corepack pnpm exec wrangler d1 execute DB --remote --command "INSERT INTO admin (username, password_hash) VALUES ('admin', '$H');"
 ```
 
 **To change the password:**
 
 ```sh
-cd apps/api
-corepack pnpm exec wrangler d1 execute DB --remote --command "UPDATE admin SET password_hash = '<paste hash here>';"
+corepack pnpm exec wrangler d1 execute DB --remote --command "UPDATE admin SET password_hash = '$H';"
 ```
 
 Leave out `--remote` to change the local development database.
+
+**Check it saved whole.** This should print 3 and a length of about 90:
+
+```sh
+corepack pnpm exec wrangler d1 execute DB --remote --command "SELECT length(password_hash) - length(replace(password_hash, char(36), '')) AS dollar_signs, length(password_hash) AS len FROM admin;"
+```
 
 ## Notes
 

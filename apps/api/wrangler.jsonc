@@ -12,8 +12,7 @@
     {
       "binding": "DB",
       "database_name": "family-tree",
-      // Placeholder until the real D1 database is created at first deploy (UOW-21 / CI setup).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "42675472-2a19-4962-878c-cc2781ee2077",
       "migrations_dir": "migrations"
     }
   ]
