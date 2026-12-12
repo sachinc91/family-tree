@@ -1,0 +1,41 @@
+tools/hash-password/package.json
+  s_61f8ac60c440ba::t_0fa199a1829d2e 1-9
+e2e/fixtures/hash-command.ts
+  s_61f8ac60c440ba::t_a4f5a64751484f 1-25
+.github/workflows/ci.yml
+  s_61f8ac60c440ba::t_8a9bd4493928cb 29,34
+  s_61f8ac60c440ba::t_76b4b5122e3900 22
+pnpm-workspace.yaml
+  s_61f8ac60c440ba::t_0fa199a1829d2e 5
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_c95c33d4431b09 1-41
+e2e/tests/uow-02-password.spec.ts
+  s_61f8ac60c440ba::t_d23b67d2bf4641 1-52,54-109
+  s_61f8ac60c440ba::t_13c54a0f4b1f2a 53
+package.json
+  s_61f8ac60c440ba::t_0fa199a1829d2e 10-11
+tools/hash-password/tsconfig.json
+  s_61f8ac60c440ba::t_0fa199a1829d2e 1-8
+tools/hash-password/src/index.ts
+  s_61f8ac60c440ba::t_c82a29ab1fd1d6 1-74
+docs/set-admin-password.md
+  s_61f8ac60c440ba::t_112d50a603d155 1-42
+pnpm-lock.yaml
+  s_61f8ac60c440ba::t_d2f20766b7fb2c 261-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8394fe7edcabb12ea1ddbf57141cc0cbe7948e7",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
