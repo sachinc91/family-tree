@@ -8,10 +8,13 @@ import { signOut } from "./api.ts";
  * and the tree itself with UOW-10. The tree area stays empty until then (owner,
  * 2026-12-13).
  *
+ * A notice from the last save (e.g. the story was shortened, 1.8.2) shows under the top
+ * bar, and only right after that save.
+ *
  * The top bar shows only while signed in: this screen is shown only then (App.tsx), and
  * the sign-in screen has no top bar (9.2.5, §8.1).
  */
-export function TreeScreen({ onAddPerson }: { onAddPerson: () => void }) {
+export function TreeScreen({ notice, onAddPerson }: { notice: string | null; onAddPerson: () => void }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +35,11 @@ export function TreeScreen({ onAddPerson }: { onAddPerson: () => void }) {
           Sign out
         </button>
       </header>
+      {notice && (
+        <p role="status" className="border-b bg-yellow-50 p-2">
+          {notice}
+        </p>
+      )}
       <main data-testid="tree-screen" aria-label="Family tree" className="flex-1" />
     </div>
   );

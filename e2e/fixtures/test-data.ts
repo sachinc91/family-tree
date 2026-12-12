@@ -41,6 +41,16 @@ export const FORM = {
   alternateContactNumber: "Alternate contact number",
   homeAddress: "Home address",
   mapLink: "Map location link",
+  // UOW-05 (§8.1, 8.3): dates are three boxes; status is Alive / Deceased; story has a counter.
+  birthDate: "Birth date",
+  deathDate: "Death date",
+  day: "Day",
+  month: "Month",
+  year: "Year",
+  status: "Status",
+  alive: "Alive",
+  deceased: "Deceased",
+  story: "Story",
   save: "Save",
   cancel: "Cancel",
   /** Edit opens from "View details" (§8.1, UOW-12); until then the tests use its address. */
@@ -56,4 +66,5 @@ export const PERSON_MESSAGES = {
   mapLinkTooLong: "Map location link can be up to 2,000 characters.",
   contactFormat: "Enter a contact number using digits, spaces and + - ( ) only.",
   mapLinkFormat: "Enter a valid web link starting with http:// or https://.",
+  storyShortened: "Story was shortened to 2,000 characters.", // 1.8.2
 } as const;

@@ -1,10 +1,18 @@
-// The person-record field rules (Vision Doc 1.1–1.1.5, 1.3, 1.5.3, 1.9), shared by the API,
+// The person-record field rules (Vision Doc 1.1–1.1.5, 1.3–1.6, 1.8, 1.9), shared by the API,
 // which enforces them, and the screens. Values are kept as plain text: nothing here (or
 // anywhere) interprets markup (1.9).
 import { PERSON_MESSAGES } from "./messages.ts";
 
 export const GENDERS = ["MALE", "FEMALE"] as const; // 1.3: exactly these two
 export type Gender = (typeof GENDERS)[number];
+
+export const STATUSES = ["ALIVE", "DECEASED"] as const; // 1.6
+export type Status = (typeof STATUSES)[number];
+
+/** 1.4: a date is full (day, month, year), year-only (month and day null), or unknown (null). */
+export type PartialDate = { year: number; month: number | null; day: number | null };
+
+export const STORY_MAX = 2000; // 1.8.1
 
 /** The text fields this unit owns, with their 1.1.3 limits and the names used in messages. */
 export const TEXT_FIELDS = {
@@ -20,6 +28,10 @@ export type TextField = keyof typeof TEXT_FIELDS;
 export type PersonFields = {
   fullName: string;
   gender: Gender;
+  birthDate: PartialDate | null;
+  status: Status;
+  deathDate: PartialDate | null;
+  story: string | null;
   contactNumber: string | null;
   alternateContactNumber: string | null;
   homeAddress: string | null;
@@ -28,7 +40,9 @@ export type PersonFields = {
 
 export type FieldError = { field: string | null; message: string };
 
-export type CheckResult = { ok: true; value: PersonFields } | { ok: false; errors: FieldError[] };
+export type CheckResult =
+  | { ok: true; value: PersonFields; storyShortened: boolean }
+  | { ok: false; errors: FieldError[] };
 
 const CONTACT_NUMBER = /^[0-9 +\-()]*$/; // 1.1.4: digits, spaces and + - ( ) only
 
@@ -47,6 +61,39 @@ function isWebLink(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * UNCONFIRMED (not in the Vision Doc; provisional, 2026-12-13): a date must be one of the
+ * three 1.4 shapes and a real calendar date. A day or month without a year, a day without a
+ * month, or a date like 31/02 is refused. Message wording under the owner's "you can decide
+ * the error message" (1.10). Not asserted by any test.
+ */
+function dateMessage(label: string): string {
+  return `${label} must be a real date, or the year alone.`;
+}
+
+function toNumber(value: unknown): number | null | undefined {
+  if (value === null || value === undefined || value === "") return null;
+  const n = typeof value === "number" ? value : typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : NaN;
+  return Number.isInteger(n) ? n : undefined; // undefined: present but not a whole number
+}
+
+/** Returns the date, null for unknown, or undefined when it isn't a real 1.4 date. */
+function readDate(value: unknown): PartialDate | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const year = toNumber(raw.year);
+  const month = toNumber(raw.month);
+  const day = toNumber(raw.day);
+  if (year === undefined || month === undefined || day === undefined) return undefined;
+  if (year === null) return month === null && day === null ? null : undefined;
+  if (year < 1 || year > 9999) return undefined;
+  if (month === null && day === null) return { year, month: null, day: null };
+  if (month === null || day === null || month < 1 || month > 12 || day < 1) return undefined;
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return day <= daysInMonth ? { year, month, day } : undefined;
 }
 
 /** 1.1.2: trim; an empty result means the field is left empty. */
@@ -90,6 +137,25 @@ export function checkPersonFields(input: Record<string, unknown>): CheckResult {
     }
   }
 
-  if (errors.length > 0 || values.fullName === null || !gender) return { ok: false, errors };
-  return { ok: true, value: { ...values, fullName: values.fullName, gender } };
+  // 1.4: dates. 1.6: status defaults to alive; 1.6.2: an alive person has no death date,
+  // so one sent with "alive" is dropped (cleared automatically), not refused.
+  const birthDate = readDate(input.birthDate);
+  if (birthDate === undefined) errors.push({ field: "birthDate", message: dateMessage("Birth date") });
+  const status = STATUSES.find((s) => s === input.status) ?? "ALIVE";
+  const sentDeathDate = status === "DECEASED" ? readDate(input.deathDate) : null;
+  if (sentDeathDate === undefined) errors.push({ field: "deathDate", message: dateMessage("Death date") });
+
+  // 1.8.2: a story over 2,000 characters is cut, not refused.
+  const fullStory = clean(input.story);
+  const storyShortened = fullStory !== null && fullStory.length > STORY_MAX;
+  const story = storyShortened ? fullStory.slice(0, STORY_MAX) : fullStory;
+
+  if (errors.length > 0 || values.fullName === null || !gender || birthDate === undefined || sentDeathDate === undefined) {
+    return { ok: false, errors };
+  }
+  return {
+    ok: true,
+    value: { ...values, fullName: values.fullName, gender, birthDate, status, deathDate: sentDeathDate, story },
+    storyShortened,
+  };
 }

@@ -3,23 +3,45 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
-import { checkPersonFields } from "@family-tree/shared";
+import { checkPersonFields, type PartialDate, type PersonFields } from "@family-tree/shared";
 import { people } from "./db/schema.ts";
 import type { AppEnv } from "./env.ts";
 
 type PersonRow = typeof people.$inferSelect;
 
+function dateOf(year: number | null, month: number | null, day: number | null): PartialDate | null {
+  return year === null ? null : { year, month, day };
+}
+
 /** §11 Person, limited to the fields built so far. */
-function toPerson(row: PersonRow) {
+function toPerson(row: PersonRow, extra: { storyShortened?: boolean } = {}) {
   return {
     id: row.id,
     version: row.version,
     fullName: row.fullName,
     gender: row.gender,
+    birthDate: dateOf(row.birthYear, row.birthMonth, row.birthDay),
+    status: row.status,
+    deathDate: dateOf(row.deathYear, row.deathMonth, row.deathDay),
     contactNumber: row.contactNumber,
     alternateContactNumber: row.alternateContactNumber,
     homeAddress: row.homeAddress,
     mapLink: row.mapLink,
+    story: row.story,
+    ...extra,
+  };
+}
+
+/** The checked fields as table columns. */
+function toColumns({ birthDate, deathDate, ...rest }: PersonFields) {
+  return {
+    ...rest,
+    birthYear: birthDate?.year ?? null,
+    birthMonth: birthDate?.month ?? null,
+    birthDay: birthDate?.day ?? null,
+    deathYear: deathDate?.year ?? null,
+    deathMonth: deathDate?.month ?? null,
+    deathDay: deathDate?.day ?? null,
   };
 }
 
@@ -46,9 +68,10 @@ export async function addPerson(c: Context<AppEnv>) {
   const now = new Date().toISOString();
   const [row] = await drizzle(c.env.DB)
     .insert(people)
-    .values({ id: crypto.randomUUID(), ...checked.value, createdAt: now, updatedAt: now })
+    .values({ id: crypto.randomUUID(), ...toColumns(checked.value), createdAt: now, updatedAt: now })
     .returning();
-  return c.json(toPerson(row!), 201);
+  // 1.8.2: storyShortened is true right after a save that cut the story (§11 Person).
+  return c.json(toPerson(row!, { storyShortened: checked.storyShortened }), 201);
 }
 
 /**
@@ -66,8 +89,8 @@ export async function editPerson(c: Context<AppEnv>) {
 
   const [row] = await db
     .update(people)
-    .set({ ...checked.value, version: sql`${people.version} + 1`, updatedAt: new Date().toISOString() })
+    .set({ ...toColumns(checked.value), version: sql`${people.version} + 1`, updatedAt: new Date().toISOString() })
     .where(eq(people.id, id))
     .returning();
-  return c.json(toPerson(row!));
+  return c.json(toPerson(row!, { storyShortened: checked.storyShortened }));
 }

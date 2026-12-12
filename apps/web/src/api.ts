@@ -34,50 +34,87 @@ export async function signOut(): Promise<void> {
   await fetch("/api/session", { method: "DELETE" });
 }
 
-/** The person fields built so far (§11 Person / PersonInput, UOW-04). */
+/** A date as typed in the three boxes (§8.3). All empty means unknown. */
+export type DateBoxes = { day: string; month: string; year: string };
+
+/** The person fields built so far (§11 Person / PersonInput, UOW-04 and UOW-05), as the form holds them. */
 export type PersonFields = {
   fullName: string;
   gender: "MALE" | "FEMALE" | null;
+  birthDate: DateBoxes;
+  status: "ALIVE" | "DECEASED";
+  deathDate: DateBoxes;
   contactNumber: string;
   alternateContactNumber: string;
   homeAddress: string;
   mapLink: string;
+  story: string;
 };
+
+export const NO_DATE: DateBoxes = { day: "", month: "", year: "" };
 
 export type FieldError = { field: string | null; message: string };
 
-export type SaveResult = { ok: true; id: string } | { ok: false; errors: FieldError[] };
+export type SaveResult = { ok: true; id: string; storyShortened: boolean } | { ok: false; errors: FieldError[] };
+
+type ApiDate = { year: number; month: number | null; day: number | null } | null;
+
+function toBoxes(date: ApiDate): DateBoxes {
+  if (!date) return NO_DATE;
+  return { day: date.day?.toString() ?? "", month: date.month?.toString() ?? "", year: date.year.toString() };
+}
+
+/** Boxes to the API's shape. Anything that isn't a whole number goes as typed, for the API to refuse. */
+function fromBoxes(boxes: DateBoxes): unknown {
+  const part = (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed === "") return null;
+    return /^\d+$/.test(trimmed) ? Number(trimmed) : trimmed;
+  };
+  const date = { year: part(boxes.year), month: part(boxes.month), day: part(boxes.day) };
+  return date.year === null && date.month === null && date.day === null ? null : date;
+}
 
 /** GET /api/people/{id}; empty fields come back as "" for the form. */
 export async function fetchPerson(id: string): Promise<PersonFields | null> {
   const response = await fetch(`/api/people/${encodeURIComponent(id)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`GET /api/people/${id} failed with ${response.status}`);
-  const body = (await response.json()) as Record<string, string | null>;
+  const body = (await response.json()) as Record<string, unknown>;
+  const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string) : "");
   return {
-    fullName: body.fullName ?? "",
+    fullName: text("fullName"),
     gender: (body.gender as PersonFields["gender"]) ?? null,
-    contactNumber: body.contactNumber ?? "",
-    alternateContactNumber: body.alternateContactNumber ?? "",
-    homeAddress: body.homeAddress ?? "",
-    mapLink: body.mapLink ?? "",
+    birthDate: toBoxes(body.birthDate as ApiDate),
+    status: body.status === "DECEASED" ? "DECEASED" : "ALIVE",
+    deathDate: toBoxes(body.deathDate as ApiDate),
+    contactNumber: text("contactNumber"),
+    alternateContactNumber: text("alternateContactNumber"),
+    homeAddress: text("homeAddress"),
+    mapLink: text("mapLink"),
+    story: text("story"),
   };
 }
 
 /** POST /api/people (no id) or PUT /api/people/{id}. A 422 carries every broken rule (2.10). */
 export async function savePerson(id: string | null, fields: PersonFields): Promise<SaveResult> {
+  const body = {
+    ...fields,
+    birthDate: fromBoxes(fields.birthDate),
+    deathDate: fields.status === "DECEASED" ? fromBoxes(fields.deathDate) : null,
+  };
   const response = await fetch(id ? `/api/people/${encodeURIComponent(id)}` : "/api/people", {
     method: id ? "PUT" : "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(fields),
+    body: JSON.stringify(body),
   });
   if (response.ok) {
-    const body = (await response.json()) as { id: string };
-    return { ok: true, id: body.id };
+    const saved = (await response.json()) as { id: string; storyShortened?: boolean };
+    return { ok: true, id: saved.id, storyShortened: saved.storyShortened === true };
   }
   if (response.status === 422) {
-    const body = (await response.json()) as { errors: FieldError[] };
-    return { ok: false, errors: body.errors };
+    const refused = (await response.json()) as { errors: FieldError[] };
+    return { ok: false, errors: refused.errors };
   }
   throw new Error(`Saving the person failed with ${response.status}`);
 }
