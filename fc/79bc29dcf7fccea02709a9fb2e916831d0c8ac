@@ -1,0 +1,54 @@
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_f89adc43236d41 1-73
+e2e/fixtures/session.ts
+  s_61f8ac60c440ba::t_5e885cebb08a40 1-20
+packages/shared/src/index.ts
+  s_61f8ac60c440ba::t_b848284e555a89 3
+apps/web/src/PersonForm.tsx
+  s_61f8ac60c440ba::t_3f896a7737cd16 1-135,148,150-151
+  s_61f8ac60c440ba::t_4f637de8539d0a 136-147,149
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_f89adc43236d41 3,10-20
+  s_61f8ac60c440ba::t_e2899ef114fe76 21-22
+apps/web/src/route.ts
+  s_61f8ac60c440ba::t_afd0bcf249a863 1-32
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_795a7e0a5b3d24 7-8,14,28-30
+packages/shared/src/person.ts
+  s_61f8ac60c440ba::t_c5c86ce6a69dfd 1-95
+e2e/tests/uow-04-person-fields.spec.ts
+  s_61f8ac60c440ba::t_bd3a975c738bd0 84,92,144,153,164,179,189,198,314
+  s_61f8ac60c440ba::t_e942fadd0ed738 1-83,85-91,93-143,145-152,154-163,165-178,180-188,190-197,199-313,315-419
+apps/api/migrations/0003_person_fields.sql
+  s_61f8ac60c440ba::t_f89adc43236d41 1-8
+apps/web/src/App.tsx
+  s_61f8ac60c440ba::t_795a7e0a5b3d24 3-4,9-12,16,18-23
+e2e/fixtures/test-data.ts
+  s_61f8ac60c440ba::t_5e885cebb08a40 29-59
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_5e885cebb08a40 89-111
+  s_61f8ac60c440ba::t_a38f013cb62a88 88,112
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_afd0bcf249a863 36-83
+packages/shared/src/messages.ts
+  s_61f8ac60c440ba::t_b848284e555a89 7-15
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_f89adc43236d41 6,20-22
+  s_61f8ac60c440ba::t_1b782a56a0f4f1 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fc79bc29dcf7fccea02709a9fb2e916831d0c8ac",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
