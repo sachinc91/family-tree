@@ -1,0 +1,133 @@
+apps/api/package.json
+  s_61f8ac60c440ba::t_01aaa5e142ef2c 1-22
+apps/api/worker-configuration.d.ts
+  s_61f8ac60c440ba::t_76d634231c6df5 1-17005
+apps/web/package.json
+  s_61f8ac60c440ba::t_2e969c8c55a5d8 1-23
+docs/ac-coverage-family-tree.md
+  s_9df4ef76cd07c0::t_d9ddc7136f1b5f 1-217
+docs/history/parked-implementation-detail.v0.2.md
+  s_61f8ac60c440ba::t_6ef52d12a1d55c 1-7
+docs/history/review-family-tree.v0.16-first-review.md
+  s_61f8ac60c440ba::t_23d690575afb58 1-150
+docs/history/vision-doc-family-tree.v0.12.md
+  s_9df4ef76cd07c0::t_510fd7726c2883 1-523
+docs/history/vision-doc-family-tree.v0.13.md
+  s_9df4ef76cd07c0::t_8a2ea2500d50be 1-611
+docs/history/vision-doc-family-tree.v0.14.md
+  s_9df4ef76cd07c0::t_aa2f0023f50f26 1-621
+docs/history/vision-doc-family-tree.v0.15.md
+  s_9df4ef76cd07c0::t_48bcec285ac19b 1-621
+docs/history/vision-doc-family-tree.v0.16.md
+  s_61f8ac60c440ba::t_99e09ccf5ed2d0 1-629
+docs/history/vision-doc-family-tree.v0.17b.md
+  s_61f8ac60c440ba::t_bfdfc78c30ee6e 1-695
+docs/history/vision-doc-family-tree.v0.2.md
+  s_9df4ef76cd07c0::t_8b9296d5f1a19e 1-225
+docs/review-family-tree.md
+  s_61f8ac60c440ba::t_5c51f58e80f521 1-159
+docs/story-family-tree.md
+  s_61f8ac60c440ba::t_14683a7af5fca0 1-322
+docs/units-of-work-family-tree.md
+  s_61f8ac60c440ba::t_b19e214f1b5b8f 1-471
+docs/vision-doc-family-tree.md
+  s_61f8ac60c440ba::t_2418e87dd96351 1-697
+e2e/fixtures/global-setup.ts
+  s_61f8ac60c440ba::t_1de22ca33439cf 1-53
+e2e/package.json
+  s_61f8ac60c440ba::t_47a67bf92814f5 1-13
+e2e/tests/uow-01-sign-in.spec.ts
+  s_61f8ac60c440ba::t_98fb7e6e076052 1-101
+package.json
+  s_61f8ac60c440ba::t_97c5d0f59c5be5 1-12
+packages/shared/package.json
+  s_61f8ac60c440ba::t_05bd27b1c34cef 1-9
+packages/shared/src/password.ts
+  s_61f8ac60c440ba::t_87e3d18ab75960 1-81
+pnpm-lock.yaml
+  s_61f8ac60c440ba::t_c6342f702d2ffa 1-2864
+pnpm-workspace.yaml
+  s_61f8ac60c440ba::t_0615359d82b01d 1-7
+.github/workflows/ci.yml
+  s_61f8ac60c440ba::t_d9dfe8ed1567a0 1-61
+apps/api/migrations/0001_init.sql
+  s_61f8ac60c440ba::t_69d70e971ee841 1-22
+apps/api/src/auth.ts
+  s_61f8ac60c440ba::t_330028d16bb777 1-95
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_a0512013a8d289 1-14
+apps/api/src/env.ts
+  s_61f8ac60c440ba::t_447f3a0d942304 1-5
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_a971dd23c6ed89 1-16
+apps/api/tsconfig.json
+  s_61f8ac60c440ba::t_3ce030fbf7fe99 1-9
+apps/api/wrangler.jsonc
+  s_61f8ac60c440ba::t_09e223ef3e967d 1-20
+apps/web/index.html
+  s_61f8ac60c440ba::t_7cd6e9fa199203 1-12
+apps/web/src/App.tsx
+  s_61f8ac60c440ba::t_5ffa884a94b8d1 1-16
+apps/web/src/SignInScreen.tsx
+  s_61f8ac60c440ba::t_1a61c398bb8faf 1-65
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_a6d18af560a8c9 1-7
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_46ce8cf86285eb 1-30
+apps/web/src/index.css
+  s_61f8ac60c440ba::t_00129b25031c94 1
+apps/web/src/main.tsx
+  s_61f8ac60c440ba::t_9dc0a30e270393 1-15
+apps/web/tsconfig.json
+  s_61f8ac60c440ba::t_b0777612e3eeb9 1-10
+apps/web/vite.config.ts
+  s_61f8ac60c440ba::t_83d6a82df6fafa 1-11
+packages/shared/src/index.ts
+  s_61f8ac60c440ba::t_c7362eaac85e06 1-2
+packages/shared/src/messages.ts
+  s_61f8ac60c440ba::t_29d75069393591 1-5
+.gitignore
+  s_61f8ac60c440ba::t_d8ec07eeb5a7d2 1-9
+apps/api/test/tsconfig.json
+  s_61f8ac60c440ba::t_bce7434b6dc3c1 1-7
+apps/api/test/uow-01.access.test.ts
+  s_61f8ac60c440ba::t_b571ce6689901d 1-38
+apps/api/vitest.config.ts
+  s_61f8ac60c440ba::t_71553b25f3d6d6 1-10
+docs/family-tree.md
+  s_61f8ac60c440ba::t_e0ae8e31d56697 1-21
+docs/parked-implementation-detail.md
+  s_61f8ac60c440ba::t_05461887f11a25 1-40
+e2e/fixtures/test-data.ts
+  s_61f8ac60c440ba::t_626d51fcb65d15 1-26
+e2e/playwright.config.ts
+  s_61f8ac60c440ba::t_8c1ac4b670cdd6 1-20
+e2e/tsconfig.json
+  s_61f8ac60c440ba::t_917f75aa24ad2e 1-8
+tsconfig.base.json
+  s_61f8ac60c440ba::t_93854d57a9c0b1 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f6c94d07bc11a5ad5762733468f630abcc752af7",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    },
+    "s_9df4ef76cd07c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5a7df4f-3f7f-4acf-b128-679173b62959",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
