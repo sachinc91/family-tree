@@ -1,0 +1,40 @@
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_30d82f93870a49 6,12-15,17,23-25,30-44,71,73-74,92,95
+apps/web/src/App.tsx
+  s_61f8ac60c440ba::t_dc67cf7f72fad9 1,4,9-11,17-18,23,27-48
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_c01b09a1bdbec7 37-40,44-46,51,54-55,58-76,83-84,86,88-95,101-105,109,112-113,116-117
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_dc67cf7f72fad9 11-13,17,38-42
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_30d82f93870a49 18-25
+e2e/fixtures/test-data.ts
+  s_61f8ac60c440ba::t_37d347cdbb3ccb 44-53,69
+e2e/fixtures/person-form.ts
+  s_61f8ac60c440ba::t_35b72704c2f8b7 1-95
+apps/api/migrations/0004_dates_status_story.sql
+  s_61f8ac60c440ba::t_30d82f93870a49 1-10
+apps/web/src/PersonForm.tsx
+  s_61f8ac60c440ba::t_4b5a3d35483696 2,7-9,14,17-19,23-28,35-43,70,82-84,115-132,137-145,151,178-179,182,192,197,202-227
+  s_61f8ac60c440ba::t_27705f37671af2 228
+e2e/tests/uow-05-dates-status-story.spec.ts
+  s_61f8ac60c440ba::t_14709c77bb180e 1-283
+packages/shared/src/person.ts
+  s_61f8ac60c440ba::t_8ea8ac8abd948b 1,9-16,31-34,43-45,66-98,140-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "81a802fe7b87e2044599a1e2a49e3cc8924a1e31",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
