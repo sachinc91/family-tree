@@ -4,14 +4,14 @@ import { signOut } from "./api.ts";
 
 /**
  * The tree screen (§8.1). §8 lists its top bar as: search box, "Add person", "Sign out".
- * Only "Sign out" exists so far (UOW-03); search and "Add person" arrive with UOW-13 and
- * UOW-04, and the tree itself with UOW-10. The tree area stays empty until then (owner,
+ * "Add person" (UOW-04) and "Sign out" (UOW-03) exist so far; search arrives with UOW-13,
+ * and the tree itself with UOW-10. The tree area stays empty until then (owner,
  * 2026-12-13).
  *
  * The top bar shows only while signed in: this screen is shown only then (App.tsx), and
  * the sign-in screen has no top bar (9.2.5, §8.1).
  */
-export function TreeScreen() {
+export function TreeScreen({ onAddPerson }: { onAddPerson: () => void }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
@@ -25,6 +25,9 @@ export function TreeScreen() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-end gap-2 border-b p-2">
+        <button type="button" onClick={onAddPerson} className="min-h-11 rounded border px-3">
+          Add person
+        </button>
         <button type="button" onClick={onSignOut} disabled={busy} className="min-h-11 rounded border px-3">
           Sign out
         </button>

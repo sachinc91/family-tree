@@ -33,3 +33,51 @@ export async function signIn(username: string, password: string): Promise<SignIn
 export async function signOut(): Promise<void> {
   await fetch("/api/session", { method: "DELETE" });
 }
+
+/** The person fields built so far (§11 Person / PersonInput, UOW-04). */
+export type PersonFields = {
+  fullName: string;
+  gender: "MALE" | "FEMALE" | null;
+  contactNumber: string;
+  alternateContactNumber: string;
+  homeAddress: string;
+  mapLink: string;
+};
+
+export type FieldError = { field: string | null; message: string };
+
+export type SaveResult = { ok: true; id: string } | { ok: false; errors: FieldError[] };
+
+/** GET /api/people/{id}; empty fields come back as "" for the form. */
+export async function fetchPerson(id: string): Promise<PersonFields | null> {
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GET /api/people/${id} failed with ${response.status}`);
+  const body = (await response.json()) as Record<string, string | null>;
+  return {
+    fullName: body.fullName ?? "",
+    gender: (body.gender as PersonFields["gender"]) ?? null,
+    contactNumber: body.contactNumber ?? "",
+    alternateContactNumber: body.alternateContactNumber ?? "",
+    homeAddress: body.homeAddress ?? "",
+    mapLink: body.mapLink ?? "",
+  };
+}
+
+/** POST /api/people (no id) or PUT /api/people/{id}. A 422 carries every broken rule (2.10). */
+export async function savePerson(id: string | null, fields: PersonFields): Promise<SaveResult> {
+  const response = await fetch(id ? `/api/people/${encodeURIComponent(id)}` : "/api/people", {
+    method: id ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+  if (response.ok) {
+    const body = (await response.json()) as { id: string };
+    return { ok: true, id: body.id };
+  }
+  if (response.status === 422) {
+    const body = (await response.json()) as { errors: FieldError[] };
+    return { ok: false, errors: body.errors };
+  }
+  throw new Error(`Saving the person failed with ${response.status}`);
+}

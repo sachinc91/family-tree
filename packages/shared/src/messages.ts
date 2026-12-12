@@ -4,3 +4,12 @@ export const MESSAGES = {
   wrongCredentials: "Username or password is incorrect.", // 9.2.1
   tooManyAttempts: "Too many attempts. Try again in 15 minutes.", // 9.2.6
 } as const;
+
+/** Person-record messages, exactly as in §4 (1.1.1, 1.1.4, 1.5.3). The 1.1.3 length
+ * messages are built from the field name and limit in person.ts. */
+export const PERSON_MESSAGES = {
+  noName: "Enter a full name.",
+  noGender: "Choose a gender.",
+  contactFormat: "Enter a contact number using digits, spaces and + - ( ) only.",
+  mapLinkFormat: "Enter a valid web link starting with http:// or https://.",
+} as const;

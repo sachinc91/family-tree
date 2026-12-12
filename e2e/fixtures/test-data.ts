@@ -26,3 +26,34 @@ export const TEXT = {
 
 /** Test id the tree screen carries; the tree page lives at "/". */
 export const TREE_SCREEN_TESTID = "tree-screen";
+
+/** UOW-04: a second seeded person, "Arun" in the ACs (AC-ft-29–31, 75, 123–129). */
+export const ARUN = { id: "seed-arun", fullName: "Arun Mehta", gender: "MALE" } as const;
+
+/** The Add / Edit person form (§8.1) and its §4 messages (1.1.1, 1.1.3, 1.1.4, 1.5.3). */
+export const FORM = {
+  addPersonButton: "Add person",
+  fullName: "Full name",
+  gender: "Gender",
+  male: "Male",
+  female: "Female",
+  contactNumber: "Contact number",
+  alternateContactNumber: "Alternate contact number",
+  homeAddress: "Home address",
+  mapLink: "Map location link",
+  save: "Save",
+  cancel: "Cancel",
+  /** Edit opens from "View details" (§8.1, UOW-12); until then the tests use its address. */
+  editPath: (id: string) => `/people/${id}/edit`,
+} as const;
+
+export const PERSON_MESSAGES = {
+  noName: "Enter a full name.",
+  noGender: "Choose a gender.",
+  nameTooLong: "Full name can be up to 100 characters.",
+  addressTooLong: "Home address can be up to 500 characters.",
+  contactTooLong: "Contact number can be up to 20 characters.",
+  mapLinkTooLong: "Map location link can be up to 2,000 characters.",
+  contactFormat: "Enter a contact number using digits, spaces and + - ( ) only.",
+  mapLinkFormat: "Enter a valid web link starting with http:// or https://.",
+} as const;

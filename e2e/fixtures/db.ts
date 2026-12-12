@@ -85,3 +85,28 @@ export function clearSignInFailures(): void {
     if (!`${stdout}${stderr}${message}`.includes("no such table")) throw error;
   }
 }
+
+// ---------------------------------------------------------------------------
+// UOW-04 (test-first, 2026-12-13): people in the e2e database.
+// Contract: people(id, full_name, gender) stay as in 0001; every column a later
+// migration adds must have a default (or allow NULL), so this minimal insert works.
+
+export type SeedPerson = { id: string; fullName: string; gender: "MALE" | "FEMALE" };
+
+/** Put the people table back to exactly these people (plus nothing else). */
+export function resetPeople(people: readonly SeedPerson[]): void {
+  const rows = people.map(
+    (p) => `INSERT INTO people (id, full_name, gender) VALUES (${sqlLiteral(p.id)}, ${sqlLiteral(p.fullName)}, ${sqlLiteral(p.gender)});`,
+  );
+  executeSql(["DELETE FROM people;", ...rows].join("\n"));
+}
+
+/** How many people are stored, to check "nothing is saved" on Add. */
+export function countPeople(): number {
+  const out = wrangler([
+    "d1", "execute", "DB", "--local", "--persist-to", STATE_DIR, "--json",
+    "--command", '"SELECT count(*) AS n FROM people"',
+  ]);
+  const parsed = JSON.parse(out.slice(out.indexOf("["))) as { results: { n: number }[] }[];
+  return parsed[0]!.results[0]!.n;
+}
