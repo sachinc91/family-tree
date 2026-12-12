@@ -1,0 +1,20 @@
+{
+  // One Worker serves the screens (static assets) and the API (Vision Doc §9.2).
+  "name": "family-tree",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "family-tree",
+      // Placeholder until the real D1 database is created at first deploy (UOW-21 / CI setup).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

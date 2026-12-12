@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      WRANGLER_HIDE_BANNER: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm --filter @family-tree/e2e exec playwright install --with-deps chromium
+      - name: Type-check
+        run: |
+          for d in apps/api apps/web e2e; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done
+          (cd apps/api && corepack pnpm exec tsc --noEmit -p test)
+      - name: API tests
+        run: corepack pnpm run test:api
+      - name: End-to-end tests
+        run: corepack pnpm run test:e2e
+
+  # Runs only on main, and only once the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+  # repository secrets exist. Before the first deploy, replace the placeholder
+  # database_id in apps/api/wrangler.jsonc with the real D1 database id (UOW-21 setup).
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      WRANGLER_HIDE_BANNER: "true"
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Skip when Cloudflare isn't connected yet
+        if: env.HAS_TOKEN != 'true'
+        run: echo "No CLOUDFLARE_API_TOKEN secret; skipping deploy."
+      - uses: actions/checkout@v4
+        if: env.HAS_TOKEN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 24
+      - if: env.HAS_TOKEN == 'true'
+        run: corepack pnpm install --frozen-lockfile
+      - if: env.HAS_TOKEN == 'true'
+        run: corepack pnpm --filter @family-tree/web run build
+      - if: env.HAS_TOKEN == 'true'
+        working-directory: apps/api
+        run: corepack pnpm exec wrangler d1 migrations apply DB --remote
+      - if: env.HAS_TOKEN == 'true'
+        working-directory: apps/api
+        run: corepack pnpm exec wrangler deploy

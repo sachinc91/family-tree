@@ -1,0 +1,22 @@
+{
+  "name": "@family-tree/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "types": "wrangler types",
+    "test": "vitest run",
+    "serve:e2e": "corepack pnpm --filter @family-tree/web run build && wrangler dev --port 8787 --persist-to ../../e2e/.state"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "@family-tree/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.1"
+  }
+}
