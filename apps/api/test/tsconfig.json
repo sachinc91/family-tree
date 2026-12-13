@@ -1,7 +1,9 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["@cloudflare/vitest-plugin/types"]
+    // The tests import the Worker's own source (.ts paths, Cloudflare bindings).
+    "allowImportingTsExtensions": true,
+    "types": ["@cloudflare/vitest-plugin/types", "../worker-configuration.d.ts"]
   },
   "include": ["./**/*.ts"]
 }

@@ -208,3 +208,22 @@ export function runSql(sql: string): void {
 export function emptyDatabase(): void {
   executeSql("DELETE FROM photos;\nDELETE FROM spouse_links;\nDELETE FROM people;\nDELETE FROM admin;\nDELETE FROM sessions;");
 }
+
+/**
+ * UOW-21: fills the database with many people for the speed check (§7.4.2, a design target,
+ * not a tested rule). Each person after the first gets the one before as their father, so the
+ * tree has real links to draw. Returns the id to open the tree on.
+ */
+export function seedManyPeople(howMany: number): string {
+  const rows: string[] = ["DELETE FROM photos;", "DELETE FROM spouse_links;", "DELETE FROM people;"];
+  for (let i = 0; i < howMany; i++) {
+    const father = i > 0 ? `'bulk-${i - 1}'` : "NULL";
+    rows.push(
+      `INSERT INTO people (id, full_name, gender, father_id) VALUES ('bulk-${i}', 'Person ${i}', '${i % 2 === 0 ? "MALE" : "FEMALE"}', ${father});`,
+    );
+  }
+  const middle = Math.floor(howMany / 2);
+  rows.push(`UPDATE admin SET own_person_id = 'bulk-${middle}';`);
+  executeSql(rows.join("\n"));
+  return `bulk-${middle}`;
+}

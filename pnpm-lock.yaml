@@ -282,6 +282,24 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  tools/monthly-download:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  tools/restore-backup:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
 packages:
 
   '@cloudflare/kv-asset-handler@0.5.1':

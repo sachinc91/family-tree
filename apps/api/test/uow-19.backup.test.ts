@@ -3,7 +3,7 @@
 // passed are checked here; the end-to-end copy and restore are in e2e/tests/uow-19-backup.
 import { describe, expect, it } from "vitest";
 import { KEEP_COPIES, oldCopies } from "../src/backup.ts";
-import { sqlForRestore } from "../../../tools/restore-backup/src/index.ts";
+import { sqlForRestore } from "../../../tools/restore-backup/src/sql.ts";
 
 const weekly = (weeks: number) => Array.from({ length: weeks }, (_, i) => `db/2026-${String(i + 1).padStart(2, "0")}-01T03-00-00-000Z.json`);
 
@@ -33,7 +33,7 @@ describe("§7.6.4 a backup can be loaded into an empty database", () => {
     madeAt: "2026-12-13T03:00:00.000Z",
     people: [
       { id: "p1", fullName: "Ravi Mehta", gender: "MALE", status: "ALIVE", version: 1, story: "He planted the mango tree.", fatherId: null, motherId: null },
-      { id: "p2", fullName: "Arun Mehta", gender: "MALE", status: "ALIVE", version: 2, fatherId: "p1", motherId: null },
+      { id: "p2", fullName: "Arun Mehta", gender: "MALE", status: "ALIVE", version: 2, story: null, fatherId: "p1", motherId: null },
     ],
     spouseLinks: [{ personA: "p1", personB: "p2", status: "CURRENT", marriageYear: 1999, marriageMonth: null, marriageDay: null }],
     photos: [{ id: "ph1", personId: "p2", objectKey: "people/p2/ph1.jpg", width: 800, height: 600, bytes: 1234, createdAt: "2026-12-01T00:00:00.000Z" }],
