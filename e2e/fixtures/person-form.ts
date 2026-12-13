@@ -110,6 +110,9 @@ export async function createThroughApi(
   return ((await response.json()) as { id: string }).id;
 }
 
+/** A picker entry's name starts with the person's full name, then their 6.2 line (3.7). */
+export const startsWith = (fullName: string) => new RegExp(`^${fullName.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`)}( |$)`);
+
 /** The Father or Mother part of the form (§8.1). */
 export function parentField(page: Page, which: string) {
   return page.getByRole("group", { name: which, exact: true });
@@ -119,7 +122,7 @@ export function parentField(page: Page, which: string) {
 export async function pickParent(page: Page, which: string, fullName: string) {
   const field = parentField(page, which);
   await field.getByLabel(FORM.pickerSearch).fill(fullName);
-  await field.getByRole("button", { name: fullName, exact: true }).click();
+  await field.getByRole("button", { name: startsWith(fullName) }).click();
   await expect(field.getByText(fullName, { exact: true })).toBeVisible();
 }
 
@@ -159,7 +162,7 @@ export async function addSpouse(
   await page.getByRole("button", { name: FORM.addSpouse }).click();
   const fresh = page.getByRole("group", { name: FORM.newSpouse, exact: true });
   await fresh.getByLabel(FORM.pickerSearch).fill(fullName);
-  await fresh.getByRole("button", { name: fullName, exact: true }).click();
+  await fresh.getByRole("button", { name: startsWith(fullName) }).click();
   const entry = spouseEntry(page, fullName).last();
   await expect(entry).toBeVisible();
   await setSpouse(entry, options);

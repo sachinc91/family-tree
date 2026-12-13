@@ -1,10 +1,10 @@
 /** The default avatar for a person with no profile photo (6.2, 8.2); photos arrive with UOW-18. */
-export function Avatar({ gender, size = "h-12 w-12" }: { gender: string; size?: string }) {
+/** `decorative` hides it from screen readers, for places where the name next to it says it all. */
+export function Avatar({ gender, size = "h-12 w-12", decorative = false }: { gender: string; size?: string; decorative?: boolean }) {
   const female = gender === "FEMALE";
   return (
     <svg
-      role="img"
-      aria-label="Avatar"
+      {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "Avatar" })}
       viewBox="0 0 40 40"
       className={`${size} shrink-0 rounded-full ${female ? "bg-female-soft" : "bg-male-soft"}`}
     >
