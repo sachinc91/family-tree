@@ -1,0 +1,22 @@
+docs/vision-doc-family-tree.md
+  s_61f8ac60c440ba::t_767bf12bfa7f3b 3,569,583,697
+  s_61f8ac60c440ba::t_b83a821c83d69f 225,227,230,262
+docs/history/vision-doc-family-tree.v0.18.md
+  s_61f8ac60c440ba::t_52ecca4652110b 1-697
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "876ec20b4c452599fe1c310a7cfc6e17842551e6",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
