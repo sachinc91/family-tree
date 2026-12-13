@@ -1,0 +1,52 @@
+apps/web/src/FormParts.tsx
+  s_61f8ac60c440ba::t_63ffa0de8a949a 1-40
+apps/api/migrations/0006_spouses.sql
+  s_61f8ac60c440ba::t_7c7cf3b8e8ec81 1-13
+e2e/tests/uow-07-spouses.spec.ts
+  s_61f8ac60c440ba::t_9e213e5980ac3a 1-361
+e2e/fixtures/person-form.ts
+  s_61f8ac60c440ba::t_af61f473564e06 24,27-29,132-180
+apps/api/src/spouses.ts
+  s_61f8ac60c440ba::t_c786a9aa276e5f 1-221
+apps/web/src/SpouseList.tsx
+  s_61f8ac60c440ba::t_4ec4f754823748 1-31,35-71,73-87
+  s_61f8ac60c440ba::t_43b59088179617 32-34,72
+e2e/fixtures/test-data.ts
+  s_61f8ac60c440ba::t_af61f473564e06 65-74,96-103
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_7c7cf3b8e8ec81 3,33-45
+  s_61f8ac60c440ba::t_6c6e640b214415 46
+apps/web/src/ParentField.tsx
+  s_61f8ac60c440ba::t_186f3eaa22076e 49,57,61,63,90-94,99
+e2e/fixtures/global-setup.ts
+  s_61f8ac60c440ba::t_bb24fe10c1f79a 47
+apps/web/src/PersonForm.tsx
+  s_61f8ac60c440ba::t_63ffa0de8a949a 3
+  s_61f8ac60c440ba::t_43b59088179617 5,20,31,155
+packages/shared/src/person.ts
+  s_61f8ac60c440ba::t_7b9b368b9cbdac 72,83,178-211
+packages/shared/src/messages.ts
+  s_61f8ac60c440ba::t_7b9b368b9cbdac 20-29
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_cb528a6709fce3 101-102
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_313f4e5211f1c4 2,15,18,57,198-206,212-213,215-234,237,269-270,294-295
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_186f3eaa22076e 49-62,76,123-130,156-161,170-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24a5cd7f4188922dbdcae53247514eaa55c3b497",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
