@@ -1,0 +1,26 @@
+e2e/fixtures/person-form.ts
+  s_61f8ac60c440ba::t_b5c8444413f0fc 113,115,125,165
+  s_61f8ac60c440ba::t_0052e27e69cb68 114
+apps/web/src/Avatar.tsx
+  s_61f8ac60c440ba::t_b5c8444413f0fc 2-3,7
+e2e/tests/uow-14-picker.spec.ts
+  s_61f8ac60c440ba::t_af9e030b69ddfe 1-90
+apps/web/src/ParentField.tsx
+  s_61f8ac60c440ba::t_b5c8444413f0fc 3,140,143-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c7fc82502d9761ae252ba28e6a347df8150e12a",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
