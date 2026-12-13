@@ -21,7 +21,7 @@ import {
   updateThroughApi,
 } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
-import { allNodes, openTreeOn, treeLine, treeNode } from "../fixtures/tree.ts";
+import { allNodes, openTreeOn, spouseLineBetween, treeLine, treeNode } from "../fixtures/tree.ts";
 import { ARUN, SEEDED_PERSON as RAVI, SITA, TREE } from "../fixtures/test-data.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -155,7 +155,7 @@ test.describe("AC-ft-198 | 6.3.3 | SC-14 | edge — cousins who are married", ()
     await expect(treeNode(page, "Hari Joshi")).toHaveCount(1);
 
     await expect(treeNode(page, "Vikram Rao")).toHaveCount(1);
-    await expect(treeLine(page, TREE.spouseLine("Meera Mehta", "Vikram Rao")).or(treeLine(page, TREE.spouseLine("Vikram Rao", "Meera Mehta")))).toHaveCount(1);
+    await expect(spouseLineBetween(page, "Meera Mehta", "Vikram Rao")).toHaveCount(1);
     await expect(treeLine(page, TREE.parentLine("Uma Joshi", "mother", "Vikram Rao"))).toHaveCount(1);
     await expect(treeNode(page, SITA.fullName)).toHaveCount(1);
   });

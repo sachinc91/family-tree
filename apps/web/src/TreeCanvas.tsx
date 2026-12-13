@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import dagre from "@dagrejs/dagre";
 import {
   Handle,
   Position,
   ReactFlow,
   ReactFlowProvider,
-  useNodesInitialized,
-  useReactFlow,
   type Edge,
   type Node,
   type NodeProps,
@@ -101,6 +99,22 @@ function layout(
   dagre.layout(graph);
 
   const at = new Map(around.people.map((p) => [p.id, { x: graph.node(p.id).x, y: graph.node(p.id).y }]));
+  // 6.6.5: dagre doesn't promise to keep the order nodes were added in, so put each set of
+  // children of the same parents into their own left-to-right slots, oldest first.
+  const parentsOf = new Map<string, string[]>();
+  for (const l of around.links) {
+    if (l.kind === "parent") parentsOf.set(l.childId, [...(parentsOf.get(l.childId) ?? []), l.parentId].sort());
+  }
+  const groups = new Map<string, TreePerson[]>();
+  for (const p of around.people) {
+    const key = parentsOf.get(p.id)?.join("|");
+    if (key) groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const slots = group.map((p) => at.get(p.id)!.x).sort((x, y) => x - y);
+    [...group].sort(byAge).forEach((p, i) => (at.get(p.id)!.x = slots[i]!));
+  }
   const hasParentLink = (id: string) => around.links.some((l) => l.kind === "parent" && (l.parentId === id || l.childId === id));
   for (const l of around.links) {
     if (l.kind !== "spouse") continue;
@@ -126,6 +140,9 @@ function layout(
       data: { person, isExpanded: expanded.has(person.id), onToggle, onViewDetails },
       selectable: false,
       connectable: false,
+      // React Flow turns pointer events off on nodes that can't be dragged or selected, which
+      // would make the two buttons unclickable.
+      style: { pointerEvents: "all" as const },
     };
   });
   const name = (id: string) => byId.get(id)?.fullName ?? "";
@@ -152,23 +169,6 @@ function layout(
   return { nodes, edges };
 }
 
-/** Once the nodes are measured, put the center person in the middle of the canvas (6.1). */
-function CenterOn({ id }: { id: string }) {
-  const flow = useReactFlow();
-  const ready = useNodesInitialized();
-  const done = useRef(false); // only the first time, so expanding doesn't jump the view
-  useEffect(() => {
-    if (!ready || done.current) return;
-    const node = flow.getNode(id);
-    if (!node) return;
-    done.current = true;
-    const width = node.measured?.width ?? NODE_WIDTH;
-    const height = node.measured?.height ?? NODE_HEIGHT;
-    void flow.setCenter(node.position.x + width / 2, node.position.y + height / 2, { zoom: flow.getZoom() });
-  }, [ready, id, flow]);
-  return null;
-}
-
 /**
  * The tree canvas (6.1): the people around the center, dragged with a finger or mouse and
  * zoomed by pinching or scrolling. Nodes can't be dragged apart or connected by hand.
@@ -188,7 +188,10 @@ export function TreeCanvas(props: {
   return (
     <section aria-label="Family tree" className="absolute inset-0">
       <ReactFlowProvider>
+        {/* 6.1: on load, the view fits the center person alone at normal size, which puts them in the middle. */}
         <ReactFlow
+          fitView
+          fitViewOptions={{ nodes: [{ id: centerId }], minZoom: 1, maxZoom: 1 }}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -199,9 +202,7 @@ export function TreeCanvas(props: {
           zoomOnPinch
           minZoom={0.2}
           maxZoom={2}
-        >
-          <CenterOn id={centerId} />
-        </ReactFlow>
+        />
       </ReactFlowProvider>
     </section>
   );

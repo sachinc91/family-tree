@@ -24,3 +24,8 @@ export function allNodes(page: Page) {
 export function treeLine(page: Page, name: string) {
   return page.locator(`[aria-label="${name.replace(/"/g, '\\"')}"]`);
 }
+
+/** The spouse line between two people, whichever way round the pair is named. */
+export function spouseLineBetween(page: Page, a: string, b: string) {
+  return treeLine(page, TREE.spouseLine(a, b)).or(treeLine(page, TREE.spouseLine(b, a)));
+}

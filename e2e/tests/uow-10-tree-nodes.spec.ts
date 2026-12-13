@@ -18,7 +18,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, resetPeople } from "../fixtures/db.ts";
 import { createThroughApi, setSpousesThroughApi, updateThroughApi, type PartialDate } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
-import { allNodes, openTreeOn, treeLine, treeNode } from "../fixtures/tree.ts";
+import { allNodes, openTreeOn, spouseLineBetween, treeLine, treeNode } from "../fixtures/tree.ts";
 import { ARUN, SEEDED_PERSON as RAVI, SITA, TREE } from "../fixtures/test-data.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -115,12 +115,16 @@ test.describe("AC-ft-86 | 6.1 | SC-13 | happy — the tree opens centered on Aru
   });
 
   test("AC-ft-86a: the view is centered on Arun", async ({ page }) => {
-    const canvas = await page.getByRole("region", { name: TREE.canvas }).boundingBox();
-    const arun = await treeNode(page, ARUN.fullName).boundingBox();
-    expect(canvas && arun).toBeTruthy();
-    const middle = (b: { x: number; width: number; y: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
-    expect(Math.abs(middle(arun!).x - middle(canvas!).x)).toBeLessThan(40);
-    expect(Math.abs(middle(arun!).y - middle(canvas!).y)).toBeLessThan(40);
+    await expect(treeNode(page, ARUN.fullName)).toBeVisible();
+    // The view moves onto Arun once the nodes are measured, so wait for it to settle.
+    await expect(async () => {
+      const canvas = await page.getByRole("region", { name: TREE.canvas }).boundingBox();
+      const arun = await treeNode(page, ARUN.fullName).boundingBox();
+      expect(canvas && arun).toBeTruthy();
+      const middle = (b: { x: number; width: number; y: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      expect(Math.abs(middle(arun!).x - middle(canvas!).x)).toBeLessThan(40);
+      expect(Math.abs(middle(arun!).y - middle(canvas!).y)).toBeLessThan(40);
+    }).toPass();
   });
 
   test("AC-ft-86b: his parents, spouse, siblings and child are shown", async ({ page }) => {
@@ -128,7 +132,7 @@ test.describe("AC-ft-86 | 6.1 | SC-13 | happy — the tree opens centered on Aru
       await expect(treeNode(page, name)).toBeVisible();
     }
     await expect(allNodes(page)).toHaveCount(6);
-    await expect(treeLine(page, TREE.spouseLine(ARUN.fullName, "Priya Mehta"))).toHaveCount(1);
+    await expect(spouseLineBetween(page, ARUN.fullName, "Priya Mehta")).toHaveCount(1);
     await expect(treeLine(page, TREE.parentLine(ARUN.fullName, "father", "Dev Mehta"))).toHaveCount(1);
   });
 });
