@@ -1,0 +1,54 @@
+apps/web/src/index.css
+  s_61f8ac60c440ba::t_4a347968cccac5 2-191
+apps/web/index.html
+  s_61f8ac60c440ba::t_5bf16ad23576cc 5-10
+apps/web/src/ConflictDialog.tsx
+  s_61f8ac60c440ba::t_4a8d15a4ac3660 1,58-60,65-67,70,74-75,80-83,88-89
+  s_61f8ac60c440ba::t_8c34c6c5bf523a 92
+apps/web/src/FormParts.tsx
+  s_61f8ac60c440ba::t_8c34c6c5bf523a 7,20,31
+  s_61f8ac60c440ba::t_e38b108490d1bb 25
+apps/web/src/DetailsScreen.tsx
+  s_61f8ac60c440ba::t_4a8d15a4ac3660 3-4,14,16-19,22-28
+apps/web/src/TreeCanvas.tsx
+  s_61f8ac60c440ba::t_cc43e2e3a7f2de 50,78,161-162
+  s_61f8ac60c440ba::t_eb711c1f182ea9 4-6,18,21-22,26,39-40,46-48,53-59,62,69,73-74,97,146,175-176,217-221
+  s_61f8ac60c440ba::t_4b1dcb70c02e7d 51-52,169-173,203,206
+apps/web/src/Icons.tsx
+  s_61f8ac60c440ba::t_3959a758dc5e6a 1-84
+apps/web/src/SearchBox.tsx
+  s_61f8ac60c440ba::t_0084617feb4e41 5,21-24,31-32,35,37,39,48,50-51,54
+apps/web/src/Avatar.tsx
+  s_61f8ac60c440ba::t_3cd82e5546af57 3,5-12
+apps/web/src/ParentField.tsx
+  s_61f8ac60c440ba::t_e38b108490d1bb 142
+  s_61f8ac60c440ba::t_8c34c6c5bf523a 4,28-29,32-33,41,53-54,68-70,74,78,81,133-135,137,150
+apps/web/src/SpouseList.tsx
+  s_61f8ac60c440ba::t_8c34c6c5bf523a 3,30-31,38,45,56-57,59,81-82
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_0084617feb4e41 4,76-91,94,98-100,108-114
+  s_61f8ac60c440ba::t_ac88425a71443b 115-117
+apps/web/src/SignInScreen.tsx
+  s_61f8ac60c440ba::t_8de9f14f5170cd 4,8-9,33-39,43,46,49-50,57,60,64
+apps/web/src/PersonForm.tsx
+  s_61f8ac60c440ba::t_e38b108490d1bb 4,108,118-123,126-127,131-132,134,136,154-155,157,169-172,187-190,195,198,223,226-227,229,237
+  s_61f8ac60c440ba::t_8c34c6c5bf523a 201
+  s_61f8ac60c440ba::t_4b1dcb70c02e7d 197
+  s_61f8ac60c440ba::t_2bb1ac721daa41 196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7fe96c64e909a83b3cb8dd5d13006b6deea854bc",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
