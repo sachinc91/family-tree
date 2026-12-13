@@ -27,7 +27,8 @@ export function App() {
 
   const onSaved = (saved: SavedNotice) => {
     setNotice(saved.storyShortened ? STORY_SHORTENED : null);
-    go({ screen: "tree", centerId: null });
+    // 6.7.1: after a save the view centers on that person, with one generation around them.
+    go({ screen: "tree", centerId: saved.id });
   };
   const onCancel = () => {
     setNotice(null);
@@ -56,6 +57,10 @@ export function App() {
       onAddPerson={() => {
         setNotice(null);
         go({ screen: "add" });
+      }}
+      onSelectPerson={(id) => {
+        setNotice(null);
+        go({ screen: "tree", centerId: id });
       }}
       onViewDetails={(id) => {
         setNotice(null);

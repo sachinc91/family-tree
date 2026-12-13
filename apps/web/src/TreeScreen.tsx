@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAround, signOut, type Around } from "./api.ts";
+import { SearchBox } from "./SearchBox.tsx";
 import { TreeCanvas } from "./TreeCanvas.tsx";
 import { visibleTree } from "./treeView.ts";
 
@@ -23,8 +24,9 @@ export function TreeScreen(props: {
   centerId: string | null;
   onAddPerson: () => void;
   onViewDetails: (id: string) => void;
+  onSelectPerson: (id: string) => void;
 }) {
-  const { notice, centerId, onAddPerson, onViewDetails } = props;
+  const { notice, centerId, onAddPerson, onViewDetails, onSelectPerson } = props;
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   // 6.3.5: the center starts expanded. Expanding a node fetches one more generation (6.3.1);
@@ -70,7 +72,8 @@ export function TreeScreen(props: {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center justify-end gap-2 border-b p-2">
+      <header className="flex items-center gap-2 border-b p-2">
+        <SearchBox onSelect={onSelectPerson} />
         <button type="button" onClick={onAddPerson} className="min-h-11 rounded border px-3">
           Add person
         </button>
@@ -86,7 +89,7 @@ export function TreeScreen(props: {
       <main data-testid="tree-screen" className="relative flex-1">
         {centerGone && <p className="p-4">This person no longer exists.</p>}
         {tree && centerId && (
-          <TreeCanvas around={tree} centerId={centerId} expanded={expanded} onToggle={toggle} onViewDetails={viewDetails} />
+          <TreeCanvas key={centerId} around={tree} centerId={centerId} expanded={expanded} onToggle={toggle} onViewDetails={viewDetails} />
         )}
       </main>
     </div>

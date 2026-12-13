@@ -24,7 +24,7 @@ const EMPTY: PersonFields = {
 
 type TextFieldName = "fullName" | "contactNumber" | "alternateContactNumber" | "homeAddress" | "mapLink" | "story";
 
-export type SavedNotice = { storyShortened: boolean };
+export type SavedNotice = { id: string; storyShortened: boolean };
 
 /**
  * The Add / Edit person form (§8.1), with the fields built so far, in §8.1 order:
@@ -75,7 +75,7 @@ export function PersonForm({
     setErrors([]);
     try {
       const result = await savePerson(id, toSave);
-      if (result.ok) onSaved({ storyShortened: result.storyShortened });
+      if (result.ok) onSaved({ id: result.id, storyShortened: result.storyShortened });
       else if ("conflict" in result) setConflict(result.conflict);
       else setErrors(result.errors);
     } finally {

@@ -3,8 +3,8 @@
 import { Hono } from "hono";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
-import { addPerson, editPerson, getPerson, searchPeople } from "./people.ts";
-import { getAround } from "./tree.ts";
+import { addPerson, editPerson, getPerson } from "./people.ts";
+import { getAround, searchPeople } from "./tree.ts";
 
 const app = new Hono<AppEnv>();
 

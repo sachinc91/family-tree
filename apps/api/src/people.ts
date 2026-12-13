@@ -175,19 +175,6 @@ async function lineageErrors(
 // ---------------------------------------------------------------------------
 // Endpoints
 
-/** GET /api/people?search= (8.2): any part of the full name, ignoring case and outer spaces, A–Z. */
-export async function searchPeople(c: Context<AppEnv>) {
-  const text = (c.req.query("search") ?? "").trim().toLowerCase();
-  if (text === "") return c.json([]);
-  const rows = await drizzle(c.env.DB)
-    .select({ id: people.id, fullName: people.fullName, gender: people.gender })
-    .from(people)
-    .where(sql`instr(lower(${people.fullName}), ${text}) > 0`)
-    .orderBy(asc(sql`lower(${people.fullName})`), asc(people.fullName));
-  // §11 PersonSummary; nodeLine and profilePhotoId arrive with UOW-10 / UOW-14 / UOW-18.
-  return c.json(rows);
-}
-
 export async function getPerson(c: Context<AppEnv>) {
   const db = drizzle(c.env.DB);
   const row = await findPerson(db, c.req.param("id")!);

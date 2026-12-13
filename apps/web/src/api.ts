@@ -154,14 +154,27 @@ function fromChoice(choice: ParentChoice): unknown {
   return { new: { fullName: choice.fullName, gender: choice.gender, birthDate: fromBoxes(choice.birthDate) } };
 }
 
-/** §11 PersonSummary, as far as it's built (UOW-06). */
-export type PersonSummary = { id: string; fullName: string; gender: "MALE" | "FEMALE" };
+/** §11 PersonSummary: who they are, the 6.2 line, and the photo. */
+export type PersonSummary = {
+  id: string;
+  fullName: string;
+  gender: "MALE" | "FEMALE";
+  nodeLine: string;
+  profilePhotoId: string | null;
+  birthDate: { year: number; month: number | null; day: number | null } | null;
+};
 
 /** GET /api/people?search= (8.2). */
 export async function searchPeople(text: string): Promise<PersonSummary[]> {
-  const response = await fetch(`/api/people?search=${encodeURIComponent(text)}`);
+  const response = await fetch(`/api/people?search=${encodeURIComponent(text)}&today=${todayParam()}`);
   if (!response.ok) throw new Error(`Search failed with ${response.status}`);
   return (await response.json()) as PersonSummary[];
+}
+
+/** The device's date as YYYY-MM-DD, for the 6.2 line (2.9.5). */
+function todayParam(): string {
+  const t = deviceToday();
+  return `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
 }
 
 /** 2.9.5: "today" is the date on the admin's own device. */
@@ -171,11 +184,7 @@ function deviceToday() {
 }
 
 /** §11 PersonSummary as the tree gets it, with the 6.2 line worked out for today (2.9.5). */
-export type TreePerson = PersonSummary & {
-  nodeLine: string;
-  profilePhotoId: string | null;
-  birthDate: { year: number; month: number | null; day: number | null } | null;
-};
+export type TreePerson = PersonSummary;
 
 export type TreeLink =
   | { kind: "parent"; role: "father" | "mother"; parentId: string; childId: string }
@@ -185,9 +194,7 @@ export type Around = { people: TreePerson[]; links: TreeLink[] };
 
 /** GET /api/people/{id}/around (6.1): the person and one generation around them; null if missing. */
 export async function fetchAround(id: string): Promise<Around | null> {
-  const t = deviceToday();
-  const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
-  const response = await fetch(`/api/people/${encodeURIComponent(id)}/around?today=${today}`);
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}/around?today=${todayParam()}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`GET /api/people/${id}/around failed with ${response.status}`);
   return (await response.json()) as Around;

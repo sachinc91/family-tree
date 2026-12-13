@@ -1,7 +1,7 @@
 // §11 GET /api/people/{id}/around: a person and one generation around them, for the tree
 // (6.1, 6.3). Siblings, children and the rest are worked out on read, never stored (2.2–2.4);
 // an unknown parent leaves that side empty, with no placeholder person (2.5).
-import { and, eq, inArray, ne, or } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 import { nodeLine, type PartialDate, type SpouseStatus } from "@family-tree/shared";
@@ -98,4 +98,21 @@ export async function getAround(c: Context<AppEnv>) {
   for (const m of marriages) links.push({ kind: "spouse", a: m.personA, b: m.personB, status: m.status });
 
   return c.json({ people: rows.map((r) => summaryOf(r, today)), links });
+}
+
+/**
+ * GET /api/people?search= (8.2): any part of the full name, ignoring case and outer spaces,
+ * A–Z by full name. Each result is a PersonSummary: name, the 6.2 line and the photo.
+ * Deleted people are never returned (5.3, from UOW-15).
+ */
+export async function searchPeople(c: Context<AppEnv>) {
+  const text = (c.req.query("search") ?? "").trim().toLowerCase();
+  if (text === "") return c.json([]);
+  const today = todayFromQuery(c.req.query("today"));
+  const rows = await drizzle(c.env.DB)
+    .select()
+    .from(people)
+    .where(sql`instr(lower(${people.fullName}), ${text}) > 0`)
+    .orderBy(asc(sql`lower(${people.fullName})`), asc(people.fullName));
+  return c.json(rows.map((r) => summaryOf(r, today)));
 }
