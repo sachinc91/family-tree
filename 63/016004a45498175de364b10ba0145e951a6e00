@@ -1,0 +1,28 @@
+packages/shared/src/person.ts
+  s_61f8ac60c440ba::t_c3b89690bba072 110,148-163,200-203
+  s_61f8ac60c440ba::t_f453ddc631998e 204
+e2e/fixtures/test-data.ts
+  s_61f8ac60c440ba::t_5b78572180a64c 104-105
+e2e/tests/uow-08-date-rules.spec.ts
+  s_61f8ac60c440ba::t_f336972ec01d79 1-205
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_c3b89690bba072 210-211,233
+packages/shared/src/messages.ts
+  s_61f8ac60c440ba::t_c3b89690bba072 28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63016004a45498175de364b10ba0145e951a6e00",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
