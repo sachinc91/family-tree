@@ -1,0 +1,50 @@
+apps/web/src/App.tsx
+  s_61f8ac60c440ba::t_68151569abfafd 61-64
+  s_61f8ac60c440ba::t_081fa0db7cb4a3 30-31
+apps/api/src/tree.ts
+  s_61f8ac60c440ba::t_9b3ed9c1e6c53b 4,102-117
+  s_61f8ac60c440ba::t_81e5802326b7bc 118
+e2e/tests/uow-13-search.spec.ts
+  s_61f8ac60c440ba::t_015bfc4607cc6a 1-128
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_081fa0db7cb4a3 157-165,169,174-179,187,197
+apps/web/src/PersonForm.tsx
+  s_61f8ac60c440ba::t_081fa0db7cb4a3 27,78
+apps/web/src/TreeCanvas.tsx
+  s_61f8ac60c440ba::t_68151569abfafd 14
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_68151569abfafd 4,27,29,75-76
+  s_61f8ac60c440ba::t_c271a58eecd0d1 92
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_9b3ed9c1e6c53b 6-7
+apps/web/src/Avatar.tsx
+  s_61f8ac60c440ba::t_68151569abfafd 1-10
+apps/web/src/SearchBox.tsx
+  s_61f8ac60c440ba::t_68151569abfafd 1-61
+.idea/.gitignore
+  s_61f8ac60c440ba::t_e8094b0cc30e1f 1-10
+.idea/family-tree.iml
+  s_61f8ac60c440ba::t_69f1926802f230 1-9
+.idea/misc.xml
+  s_61f8ac60c440ba::t_0f6395f95de65e 1-6
+.idea/modules.xml
+  s_61f8ac60c440ba::t_37c7f8e2e9b1f8 1-8
+.idea/vcs.xml
+  s_61f8ac60c440ba::t_a7a1f41250530e 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "087ef5eccf3693d947c1c65340b3759a3fcf7c44",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
