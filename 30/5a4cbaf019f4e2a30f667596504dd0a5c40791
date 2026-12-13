@@ -1,0 +1,53 @@
+tools/restore-backup/src/sql.ts
+  s_61f8ac60c440ba::t_03a8b40ac79160 3-4
+  s_61f8ac60c440ba::t_f8db75d7132589 1-2,5-64
+tools/restore-backup/tsconfig.json
+  s_61f8ac60c440ba::t_73ccea28a8b698 1-8
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_07b8ccc7b8db3d 211-229
+apps/api/test/uow-19.backup.test.ts
+  s_61f8ac60c440ba::t_03a8b40ac79160 6
+  s_61f8ac60c440ba::t_48642d67d3f756 36
+package.json
+  s_61f8ac60c440ba::t_2cd8676fb1492c 12-13
+tools/restore-backup/src/index.ts
+  s_61f8ac60c440ba::t_f8db75d7132589 11
+tools/monthly-download/package.json
+  s_61f8ac60c440ba::t_73ccea28a8b698 1-9
+e2e/tests/timing-check.spec.ts
+  s_61f8ac60c440ba::t_07b8ccc7b8db3d 1-33,35-36,38-46
+  s_61f8ac60c440ba::t_33206dd48569e3 34,37
+tools/restore-backup/package.json
+  s_61f8ac60c440ba::t_73ccea28a8b698 1-9
+.github/workflows/ci.yml
+  s_61f8ac60c440ba::t_1a7cb650102c80 24
+tools/monthly-download/src/index.ts
+  s_61f8ac60c440ba::t_2cd8676fb1492c 1-13,15-20,25-45,47-51,53,55-63
+  s_61f8ac60c440ba::t_aab2bc71dcd9f6 14,21-24,46,52,54
+docs/runbook.md
+  s_61f8ac60c440ba::t_7e3b706e99506b 1-110
+tools/monthly-download/tsconfig.json
+  s_61f8ac60c440ba::t_73ccea28a8b698 1-8
+apps/api/test/tsconfig.json
+  s_61f8ac60c440ba::t_48642d67d3f756 4-6
+README.md
+  s_61f8ac60c440ba::t_7e3b706e99506b 1-39
+pnpm-lock.yaml
+  s_61f8ac60c440ba::t_c06ba3e312a08f 285-302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "305a4cbaf019f4e2a30f667596504dd0a5c40791",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
