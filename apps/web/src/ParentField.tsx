@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { searchPeople, type ParentChoice, type PersonSummary } from "./api.ts";
+import { NO_DATE, searchPeople, type ParentChoice, type PersonSummary } from "./api.ts";
+import { DateInput } from "./FormParts.tsx";
 
 /**
  * The Father or Mother part of the Add / Edit form (§8.1, 3.1).
@@ -33,7 +34,7 @@ export function ParentField(props: {
           </div>
         )}
         {value?.kind === "new" && <NewPerson id={id} value={value} onChange={onChange} />}
-        {value === null && <Picker onPick={(p) => onChange({ kind: "existing", id: p.id, fullName: p.fullName })} onCreate={() => onChange({ kind: "new", fullName: "", gender: null })} />}
+        {value === null && <Picker onPick={(p) => onChange({ kind: "existing", id: p.id, fullName: p.fullName })} onCreate={() => onChange({ kind: "new", fullName: "", gender: null, birthDate: NO_DATE })} />}
       </div>
       {messages.length > 0 && (
         <div className="text-red-700">
@@ -87,6 +88,14 @@ export function NewPerson(props: {
           ))}
         </div>
       </div>
+      {/* Optional (AC-ft-178): §11 sends a new relative as {fullName, gender}; a birth date is
+          added so the 2.8 / 2.9 rules can check them before they're created. */}
+      <DateInput
+        label="New person's birth date"
+        value={value.birthDate}
+        onChange={(birthDate) => onChange({ ...value, birthDate })}
+        messages={[]}
+      />
       {removable && (
         <div>
           <RemoveButton onClick={() => onChange(null)} />

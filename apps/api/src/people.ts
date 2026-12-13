@@ -106,8 +106,8 @@ async function readParents(db: Db, input: Record<string, unknown>): Promise<Pare
         for (const e of checked.errors) errors.push({ field: role, message: e.message });
         return null;
       }
-      const { fullName, gender } = checked.value;
-      return { id: crypto.randomUUID(), fullName, gender, birthDate: null, create: checked.value };
+      const { fullName, gender, birthDate } = checked.value;
+      return { id: crypto.randomUUID(), fullName, gender, birthDate, create: checked.value };
     }
     const existing = typeof value.id === "string" ? await findPerson(db, value.id) : undefined;
     if (!existing) {
@@ -275,23 +275,32 @@ export async function addPerson(c: Context<AppEnv>) {
 }
 
 /**
- * PUT /api/people/{id}: 200 Person, 404, or 422 with nothing saved (1.1.5).
+ * PUT /api/people/{id}: 200 Person, 404, 409, or 422 with nothing saved (1.1.5).
  * Replacing or removing a parent needs no confirmation (3.3, 3.5): the new value is saved.
- * `version` is accepted but not yet compared; the concurrent-edit check (4.2, 409) is UOW-09.
+ *
+ * 4.2: the save carries the `version` the admin opened. If the person has been saved since
+ * (another browser or device), nothing is saved and the answer is 409 {current: Person},
+ * so no save silently overwrites a newer change. "Overwrite with my changes" sends the
+ * newer version number back.
  */
 export async function editPerson(c: Context<AppEnv>) {
   const db = drizzle(c.env.DB);
   const id = c.req.param("id")!;
-  if (!(await findPerson(db, id))) return c.body(null, 404);
+  const existing = await findPerson(db, id);
+  if (!existing) return c.body(null, 404);
 
-  const result = await checkSave(db, id, await readBody(c));
+  const input = await readBody(c);
+  if (input.version !== existing.version) return c.json({ current: await toPerson(db, existing) }, 409);
+
+  const result = await checkSave(db, id, input);
   if (Array.isArray(result)) return c.json({ errors: result }, 422);
 
   const now = new Date().toISOString();
+  // Only the version that was checked is updated, so two saves at once can't both win (4.2).
   const update = db
     .update(people)
     .set({ ...toColumns(result.fields), ...parentColumns(result.parents), version: sql`${people.version} + 1`, updatedAt: now })
-    .where(and(eq(people.id, id)));
+    .where(and(eq(people.id, id), eq(people.version, existing.version)));
   const spouseWrites = spouseStatements(db, id, result.spouses, now);
   await runInOrder(db, [...newParentInserts(db, result.parents, now), update, ...spouseWrites.creates, ...spouseWrites.links]);
   const row = (await findPerson(db, id))!;

@@ -69,8 +69,8 @@ export async function readSpouses(db: Db, input: Record<string, unknown>): Promi
       if (!checked.ok) {
         for (const e of checked.errors) errors.push({ field, message: e.message });
       } else {
-        const { fullName, gender } = checked.value;
-        partner = { id: crypto.randomUUID(), fullName, gender, birthDate: null, deathDate: null, fatherId: null, motherId: null, create: checked.value };
+        const { fullName, gender, birthDate } = checked.value;
+        partner = { id: crypto.randomUUID(), fullName, gender, birthDate, deathDate: null, fatherId: null, motherId: null, create: checked.value };
       }
     } else if (typeof who.id === "string") {
       const [row] = await db.select().from(people).where(eq(people.id, who.id)).limit(1);
@@ -182,8 +182,16 @@ export function spouseStatements(db: Db, personId: string, spouses: SpouseChoice
   const creates = spouses
     .filter((s) => s.partner.create)
     .map(({ partner }) => {
-      const { birthDate: _b, deathDate: _d, ...fields } = partner.create!;
-      return db.insert(people).values({ id: partner.id, ...fields, createdAt: now, updatedAt: now });
+      const { birthDate, deathDate: _d, ...fields } = partner.create!;
+      return db.insert(people).values({
+        id: partner.id,
+        ...fields,
+        birthYear: birthDate?.year ?? null,
+        birthMonth: birthDate?.month ?? null,
+        birthDay: birthDate?.day ?? null,
+        createdAt: now,
+        updatedAt: now,
+      });
     });
   const removeOld = db
     .delete(spouseLinks)

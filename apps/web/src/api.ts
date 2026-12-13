@@ -43,7 +43,7 @@ export type DateBoxes = { day: string; month: string; year: string };
  */
 export type ParentChoice =
   | { kind: "existing"; id: string; fullName: string }
-  | { kind: "new"; fullName: string; gender: "MALE" | "FEMALE" | null }
+  | { kind: "new"; fullName: string; gender: "MALE" | "FEMALE" | null; birthDate: DateBoxes }
   | null;
 
 export type SpouseStatus = "CURRENT" | "DIVORCED" | "WIDOWED";
@@ -61,6 +61,8 @@ export type SpouseEntry = {
 
 /** The person fields built so far (§11 Person / PersonInput, UOW-04 to UOW-07), as the form holds them. */
 export type PersonFields = {
+  /** 4.2: the version the admin opened (0 on "Add person"). */
+  version: number;
   fullName: string;
   gender: "MALE" | "FEMALE" | null;
   birthDate: DateBoxes;
@@ -80,7 +82,11 @@ export const NO_DATE: DateBoxes = { day: "", month: "", year: "" };
 
 export type FieldError = { field: string | null; message: string };
 
-export type SaveResult = { ok: true; id: string; storyShortened: boolean } | { ok: false; errors: FieldError[] };
+export type SaveResult =
+  | { ok: true; id: string; storyShortened: boolean }
+  | { ok: false; errors: FieldError[] }
+  /** 4.2: saved somewhere else since it was opened; nothing was saved. */
+  | { ok: false; conflict: PersonFields };
 
 type ApiDate = { year: number; month: number | null; day: number | null } | null;
 
@@ -105,9 +111,14 @@ export async function fetchPerson(id: string): Promise<PersonFields | null> {
   const response = await fetch(`/api/people/${encodeURIComponent(id)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`GET /api/people/${id} failed with ${response.status}`);
-  const body = (await response.json()) as Record<string, unknown>;
+  return toFields((await response.json()) as Record<string, unknown>);
+}
+
+/** §11 Person to what the form holds. */
+function toFields(body: Record<string, unknown>): PersonFields {
   const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string) : "");
   return {
+    version: typeof body.version === "number" ? body.version : 0,
     fullName: text("fullName"),
     gender: (body.gender as PersonFields["gender"]) ?? null,
     birthDate: toBoxes(body.birthDate as ApiDate),
@@ -140,7 +151,7 @@ function toChoice(link: unknown): ParentChoice {
 function fromChoice(choice: ParentChoice): unknown {
   if (!choice) return null;
   if (choice.kind === "existing") return { id: choice.id };
-  return { new: { fullName: choice.fullName, gender: choice.gender } };
+  return { new: { fullName: choice.fullName, gender: choice.gender, birthDate: fromBoxes(choice.birthDate) } };
 }
 
 /** §11 PersonSummary, as far as it's built (UOW-06). */
@@ -180,6 +191,10 @@ export async function savePerson(id: string | null, fields: PersonFields): Promi
   if (response.ok) {
     const saved = (await response.json()) as { id: string; storyShortened?: boolean };
     return { ok: true, id: saved.id, storyShortened: saved.storyShortened === true };
+  }
+  if (response.status === 409) {
+    const { current } = (await response.json()) as { current: Record<string, unknown> };
+    return { ok: false, conflict: toFields(current) };
   }
   if (response.status === 422) {
     const refused = (await response.json()) as { errors: FieldError[] };

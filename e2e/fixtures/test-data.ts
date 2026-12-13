@@ -61,6 +61,10 @@ export const FORM = {
   createNewPerson: "Create a new person",
   newPersonFullName: "New person's full name",
   newPersonGender: "New person's gender",
+  newPersonBirthDate: "New person's birth date",
+  // UOW-09 (4.2): the concurrent-edit message.
+  overwrite: "Overwrite with my changes",
+  discard: "Discard my changes",
   removeLink: "Remove",
   // UOW-07 (§8.1, 2.6): Spouses, each with a status and a marriage date.
   spouses: "Spouses",
@@ -102,5 +106,6 @@ export const PERSON_MESSAGES = {
   marriageWithinLifetimes: "Marriage date must be within both spouses' lifetimes.", // 2.9.2
   futureDate: (which: "Birth" | "Death" | "Marriage") => `${which} date can't be in the future.`, // 2.9.3
   deathBeforeBirth: "Death date can't be before the birth date.", // 2.9.1
+  changedElsewhere: "This person was changed somewhere else after you opened them.", // 4.2
   sameYearBirthDeath: "Birth and death can't be in the same year when only the year is known.", // 2.9.4.1
 } as const;

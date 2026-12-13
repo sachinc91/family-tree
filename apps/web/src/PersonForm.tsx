@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { fetchPerson, NO_DATE, savePerson, type DateBoxes, type FieldError, type PersonFields } from "./api.ts";
+import { ConflictDialog } from "./ConflictDialog.tsx";
 import { DateInput, Messages } from "./FormParts.tsx";
 import { ParentField } from "./ParentField.tsx";
 import { SpouseList } from "./SpouseList.tsx";
@@ -18,6 +19,7 @@ const EMPTY: PersonFields = {
   father: null,
   mother: null,
   spouses: [],
+  version: 0, // a new person has no stored version yet
 };
 
 type TextFieldName = "fullName" | "contactNumber" | "alternateContactNumber" | "homeAddress" | "mapLink" | "story";
@@ -52,6 +54,7 @@ export function PersonForm({
   const [missing, setMissing] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
+  const [conflict, setConflict] = useState<PersonFields | null>(null);
 
   useEffect(() => {
     if (id === null) return;
@@ -67,17 +70,38 @@ export function PersonForm({
     };
   }, [id]);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function send(toSave: PersonFields) {
     setBusy(true);
     setErrors([]);
     try {
-      const result = await savePerson(id, fields);
+      const result = await savePerson(id, toSave);
       if (result.ok) onSaved({ storyShortened: result.storyShortened });
+      else if ("conflict" in result) setConflict(result.conflict);
       else setErrors(result.errors);
     } finally {
       setBusy(false);
     }
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    void send(fields);
+  }
+
+  /** 4.2 Overwrite: save the admin's changes over the newer version. */
+  function overwrite() {
+    if (!conflict) return;
+    const mine = { ...fields, version: conflict.version };
+    setFields(mine);
+    setConflict(null);
+    void send(mine);
+  }
+
+  /** 4.2 Discard: nothing is saved; the form now shows the newer version. */
+  function discard() {
+    if (!conflict) return;
+    setFields(conflict);
+    setConflict(null);
   }
 
   if (missing) return <p className="p-4">This person no longer exists.</p>;
@@ -163,6 +187,7 @@ export function PersonForm({
           </button>
         </div>
       </form>
+      {conflict && <ConflictDialog mine={fields} newer={conflict} busy={busy} onOverwrite={overwrite} onDiscard={discard} />}
     </main>
   );
 }

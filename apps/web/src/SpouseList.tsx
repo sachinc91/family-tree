@@ -38,7 +38,7 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
               {spouse.who === null && (
                 <Picker
                   onPick={(p) => update(spouse.key, { who: { kind: "existing", id: p.id, fullName: p.fullName } })}
-                  onCreate={() => update(spouse.key, { who: { kind: "new", fullName: "", gender: null } })}
+                  onCreate={() => update(spouse.key, { who: { kind: "new", fullName: "", gender: null, birthDate: NO_DATE } })}
                 />
               )}
               {spouse.who?.kind === "existing" && <span>{spouse.who.fullName}</span>}
