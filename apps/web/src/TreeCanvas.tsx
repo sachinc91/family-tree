@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import dagre from "@dagrejs/dagre";
 import {
   Handle,
@@ -13,13 +13,15 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { Around, TreePerson } from "./api.ts";
+import { byAge } from "./treeView.ts";
 
 const NODE_WIDTH = 180;
 const NODE_HEIGHT = 150;
 
 type PersonNodeData = {
   person: TreePerson;
-  isCenter: boolean;
+  isExpanded: boolean;
+  onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
 };
 type PersonNode = Node<PersonNodeData, "person">;
@@ -40,7 +42,7 @@ function Avatar({ gender }: { gender: string }) {
  * node does nothing (6.4). Every value is shown as plain text (1.9).
  */
 function PersonCard({ data }: NodeProps<PersonNode>) {
-  const { person, isCenter, onViewDetails } = data;
+  const { person, isExpanded, onToggle, onViewDetails } = data;
   return (
     <div
       role="group"
@@ -55,14 +57,15 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
         {person.nodeLine}
       </span>
       <div className="flex gap-1">
-        {/* 6.3.5: the center starts expanded. Expanding and collapsing arrive with UOW-11. */}
+        {/* 6.3: "−" while this node shows its relatives, "+" otherwise; the center starts expanded (6.3.5). */}
         <button
           type="button"
-          aria-label={isCenter ? "Collapse" : "Expand"}
-          aria-expanded={isCenter}
+          aria-label={isExpanded ? "Collapse" : "Expand"}
+          aria-expanded={isExpanded}
+          onClick={() => onToggle(person.id)}
           className="nodrag min-h-11 min-w-11 rounded border"
         >
-          {isCenter ? "−" : "+"}
+          {isExpanded ? "−" : "+"}
         </button>
         <button type="button" onClick={() => onViewDetails(person.id)} className="nodrag min-h-11 rounded border px-2">
           View details
@@ -76,7 +79,16 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
 const nodeTypes = { person: PersonCard };
 
 /** Lay the people out by generation (dagre): parents above children, spouses side by side. */
-function layout(around: Around, centerId: string, onViewDetails: (id: string) => void) {
+function layout(
+  shown: Around,
+  centerId: string,
+  expanded: ReadonlySet<string>,
+  onToggle: (id: string) => void,
+  onViewDetails: (id: string) => void,
+) {
+  // 6.6.5: dagre keeps the order nodes are added in when nothing crosses, so adding them
+  // oldest first (no date last, then by name) draws siblings and children left to right so.
+  const around: Around = { people: [...shown.people].sort(byAge), links: shown.links };
   const graph = new dagre.graphlib.Graph();
   graph.setGraph({ rankdir: "TB", nodesep: 40, ranksep: 80 });
   graph.setDefaultEdgeLabel(() => ({}));
@@ -111,7 +123,7 @@ function layout(around: Around, centerId: string, onViewDetails: (id: string) =>
       id: person.id,
       type: "person",
       position: { x: x - NODE_WIDTH / 2, y: y - NODE_HEIGHT / 2 },
-      data: { person, isCenter: person.id === centerId, onViewDetails },
+      data: { person, isExpanded: expanded.has(person.id), onToggle, onViewDetails },
       selectable: false,
       connectable: false,
     };
@@ -144,10 +156,12 @@ function layout(around: Around, centerId: string, onViewDetails: (id: string) =>
 function CenterOn({ id }: { id: string }) {
   const flow = useReactFlow();
   const ready = useNodesInitialized();
+  const done = useRef(false); // only the first time, so expanding doesn't jump the view
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || done.current) return;
     const node = flow.getNode(id);
     if (!node) return;
+    done.current = true;
     const width = node.measured?.width ?? NODE_WIDTH;
     const height = node.measured?.height ?? NODE_HEIGHT;
     void flow.setCenter(node.position.x + width / 2, node.position.y + height / 2, { zoom: flow.getZoom() });
@@ -159,9 +173,18 @@ function CenterOn({ id }: { id: string }) {
  * The tree canvas (6.1): the people around the center, dragged with a finger or mouse and
  * zoomed by pinching or scrolling. Nodes can't be dragged apart or connected by hand.
  */
-export function TreeCanvas(props: { around: Around; centerId: string; onViewDetails: (id: string) => void }) {
-  const { around, centerId, onViewDetails } = props;
-  const { nodes, edges } = useMemo(() => layout(around, centerId, onViewDetails), [around, centerId, onViewDetails]);
+export function TreeCanvas(props: {
+  around: Around;
+  centerId: string;
+  expanded: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  onViewDetails: (id: string) => void;
+}) {
+  const { around, centerId, expanded, onToggle, onViewDetails } = props;
+  const { nodes, edges } = useMemo(
+    () => layout(around, centerId, expanded, onToggle, onViewDetails),
+    [around, centerId, expanded, onToggle, onViewDetails],
+  );
   return (
     <section aria-label="Family tree" className="absolute inset-0">
       <ReactFlowProvider>

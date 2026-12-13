@@ -12,7 +12,15 @@ import { todayOf } from "./people.ts";
 type PersonRow = typeof people.$inferSelect;
 
 /** §11 PersonSummary. Photos arrive with UOW-17/18, so profilePhotoId is always null for now. */
-export type PersonSummary = { id: string; fullName: string; gender: string; nodeLine: string; profilePhotoId: string | null };
+export type PersonSummary = {
+  id: string;
+  fullName: string;
+  gender: string;
+  nodeLine: string;
+  profilePhotoId: string | null;
+  /** Not in the §11 outline: the tree needs it to draw siblings and children oldest first (6.6.5). */
+  birthDate: PartialDate | null;
+};
 
 export type TreeLink =
   | { kind: "parent"; role: "father" | "mother"; parentId: string; childId: string }
@@ -35,6 +43,7 @@ export function summaryOf(row: PersonRow, today: PartialDate): PersonSummary {
       today,
     ),
     profilePhotoId: null,
+    birthDate: dateOf(row.birthYear, row.birthMonth, row.birthDay),
   };
 }
 

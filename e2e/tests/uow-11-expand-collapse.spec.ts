@@ -1,0 +1,249 @@
+// UOW-11 — Expand, collapse and drawing each person once
+// Written test-first (2026-12-13) from Vision Doc v0.18 §14. Depth: exactly the ACs (owner).
+//
+// Partial coverage:
+// - "The admin signs in" (AC-ft-199) needs the own record (UOW-16); here the tree is opened
+//   centered on Arun at /tree/<id>, which is how every UOW-10/11 test starts.
+// - AC-ft-74's "removes Arun's father link" is done through the API (the form's remove
+//   button is covered by UOW-06); this test checks what the tree then shows.
+//
+// Family used by most tests (Ravi is Arun's father):
+//   Gopal + Kamala -> Ravi;  Ravi + Sita -> Arun, Meera, Kiran;  Ravi and Sita are spouses.
+import { expect, test, type Page } from "@playwright/test";
+import { clearSignInFailures, countPeople, resetPeople } from "../fixtures/db.ts";
+import {
+  createThroughApi,
+  openEdit,
+  pickParent,
+  save,
+  searchNames,
+  setSpousesThroughApi,
+  updateThroughApi,
+} from "../fixtures/person-form.ts";
+import { signInAsAdmin } from "../fixtures/session.ts";
+import { allNodes, openTreeOn, treeLine, treeNode } from "../fixtures/tree.ts";
+import { ARUN, SEEDED_PERSON as RAVI, SITA, TREE } from "../fixtures/test-data.ts";
+
+test.beforeEach(async ({ page }) => {
+  clearSignInFailures();
+  resetPeople([RAVI, ARUN, SITA]);
+  await signInAsAdmin(page);
+});
+
+const person = (fullName: string) => ({ id: "", fullName });
+const expandButton = (page: Page, name: string) => treeNode(page, name).getByRole("button", { name: "Expand", exact: true });
+const collapseButton = (page: Page, name: string) => treeNode(page, name).getByRole("button", { name: "Collapse", exact: true });
+
+/** Gopal and Kamala are Ravi's parents; Arun, Meera and Kiran are Ravi and Sita's children. */
+async function theMehtaFamily(page: Page) {
+  const gopal = await createThroughApi(page, { fullName: "Gopal Mehta", gender: "MALE" });
+  const kamala = await createThroughApi(page, { fullName: "Kamala Mehta", gender: "FEMALE" });
+  await updateThroughApi(page, RAVI.id, { father: { ...person("Gopal Mehta"), id: gopal }, mother: { ...person("Kamala Mehta"), id: kamala } });
+  const children = { father: { id: RAVI.id, fullName: RAVI.fullName }, mother: { id: SITA.id, fullName: SITA.fullName } };
+  await updateThroughApi(page, ARUN.id, { ...children, birthDate: { year: 1980, month: 1, day: 10 } });
+  const meera = await createThroughApi(page, { fullName: "Meera Mehta", gender: "FEMALE", birthDate: { year: 1983, month: null, day: null }, father: { id: RAVI.id }, mother: { id: SITA.id } });
+  const kiran = await createThroughApi(page, { fullName: "Kiran Mehta", gender: "MALE", birthDate: { year: 1985, month: null, day: null }, father: { id: RAVI.id }, mother: { id: SITA.id } });
+  await setSpousesThroughApi(page, RAVI.id, [{ id: SITA.id, status: "CURRENT" }]);
+  return { gopal, kamala, meera, kiran };
+}
+
+// ---------------------------------------------------------------------------------------
+// 6.3: expand and collapse
+// ---------------------------------------------------------------------------------------
+
+test.describe("AC-ft-95 | 6.3.1 | SC-14 | happy — expand shows parents, spouse and children", () => {
+  test("AC-ft-95: expanding Ravi shows Gopal, Kamala, Sita, Arun, Meera and Kiran", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(0); // Given: not shown yet
+
+    await expandButton(page, RAVI.fullName).click();
+
+    for (const name of ["Gopal Mehta", "Kamala Mehta", SITA.fullName, ARUN.fullName, "Meera Mehta", "Kiran Mehta"]) {
+      await expect(treeNode(page, name)).toHaveCount(1);
+    }
+    await expect(collapseButton(page, RAVI.fullName)).toBeVisible();
+  });
+});
+
+test.describe("AC-ft-96 | 6.3.2, 6.3.4 | SC-14 | happy — collapse keeps what another expanded node shows", () => {
+  test.beforeEach(async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    await expandButton(page, RAVI.fullName).click();
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(1); // Given: Ravi is expanded
+    await collapseButton(page, RAVI.fullName).click();
+  });
+
+  test("AC-ft-96a: Gopal and Kamala are hidden again", async ({ page }) => {
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(0);
+    await expect(treeNode(page, "Kamala Mehta")).toHaveCount(0);
+  });
+
+  test("AC-ft-96b: Arun, Meera, Kiran and Sita stay, because Arun's expanded node still shows them", async ({ page }) => {
+    for (const name of [ARUN.fullName, "Meera Mehta", "Kiran Mehta", SITA.fullName]) {
+      await expect(treeNode(page, name)).toHaveCount(1);
+    }
+    await expect(expandButton(page, RAVI.fullName)).toBeVisible();
+  });
+});
+
+test.describe("AC-ft-97 | 6.3.2, 6.3.4 | SC-14 | edge — collapse hides people expanded further out", () => {
+  test("AC-ft-97: collapsing Ravi hides Gopal, Kamala and Gopal's father; Arun's people stay", async ({ page }) => {
+    const { gopal } = await theMehtaFamily(page);
+    const hari = await createThroughApi(page, { fullName: "Hari Mehta", gender: "MALE" });
+    await updateThroughApi(page, gopal, { father: { id: hari, fullName: "Hari Mehta" } });
+    await openTreeOn(page, ARUN.id);
+    await expandButton(page, RAVI.fullName).click();
+    await expandButton(page, "Gopal Mehta").click();
+    await expect(treeNode(page, "Hari Mehta")).toHaveCount(1); // Given: both are expanded
+
+    await collapseButton(page, RAVI.fullName).click();
+
+    for (const name of ["Gopal Mehta", "Kamala Mehta", "Hari Mehta"]) await expect(treeNode(page, name)).toHaveCount(0);
+    for (const name of [ARUN.fullName, RAVI.fullName, SITA.fullName, "Meera Mehta", "Kiran Mehta"]) {
+      await expect(treeNode(page, name)).toHaveCount(1);
+    }
+  });
+});
+
+test.describe("AC-ft-199 | 6.3.5 | SC-14 | happy — the center starts expanded", () => {
+  test('AC-ft-199: the tree is centered on Arun and his button shows "−"', async ({ page }) => {
+    await openTreeOn(page, ARUN.id);
+    await expect(treeNode(page, ARUN.fullName).getByRole("button", { name: "Collapse", exact: true })).toHaveText("−");
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// 6.3.3: each person is drawn once
+// ---------------------------------------------------------------------------------------
+
+test.describe("AC-ft-197 | 6.3.3 | SC-14 | edge — the center reappearing as a child", () => {
+  test("AC-ft-197: expanding Ravi draws Arun once, joined to Ravi by a parent line", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    await expandButton(page, RAVI.fullName).click();
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(1);
+
+    await expect(treeNode(page, ARUN.fullName)).toHaveCount(1);
+    await expect(treeLine(page, TREE.parentLine(RAVI.fullName, "father", ARUN.fullName))).toHaveCount(1);
+  });
+});
+
+test.describe("AC-ft-198 | 6.3.3 | SC-14 | edge — cousins who are married", () => {
+  test("AC-ft-198: Vikram and Sita are each drawn once, with the extra lines", async ({ page }) => {
+    // Meera's parents are Ravi and Sita. Sita's sister Uma is Vikram's mother; Vikram is Meera's spouse.
+    const hari = await createThroughApi(page, { fullName: "Hari Joshi", gender: "MALE" });
+    const lata = await createThroughApi(page, { fullName: "Lata Joshi", gender: "FEMALE" });
+    const joshis = { father: { id: hari, fullName: "Hari Joshi" }, mother: { id: lata, fullName: "Lata Joshi" } };
+    await updateThroughApi(page, SITA.id, joshis);
+    const uma = await createThroughApi(page, { fullName: "Uma Joshi", gender: "FEMALE", father: { id: hari }, mother: { id: lata } });
+    const vikram = await createThroughApi(page, {
+      fullName: "Vikram Rao",
+      gender: "MALE",
+      birthDate: { year: 1980, month: null, day: null },
+      mother: { id: uma },
+    });
+    const meera = await createThroughApi(page, { fullName: "Meera Mehta", gender: "FEMALE", father: { id: RAVI.id }, mother: { id: SITA.id } });
+    await setSpousesThroughApi(page, meera, [{ id: vikram, status: "CURRENT" }]);
+
+    await openTreeOn(page, meera);
+    await expect(treeNode(page, "Vikram Rao")).toHaveCount(1); // Given: shown as her spouse
+    await expandButton(page, "Vikram Rao").click();
+    await expect(treeNode(page, "Uma Joshi")).toHaveCount(1);
+    await expandButton(page, "Uma Joshi").click();
+    await expect(treeNode(page, "Hari Joshi")).toHaveCount(1);
+
+    await expect(treeNode(page, "Vikram Rao")).toHaveCount(1);
+    await expect(treeLine(page, TREE.spouseLine("Meera Mehta", "Vikram Rao")).or(treeLine(page, TREE.spouseLine("Vikram Rao", "Meera Mehta")))).toHaveCount(1);
+    await expect(treeLine(page, TREE.parentLine("Uma Joshi", "mother", "Vikram Rao"))).toHaveCount(1);
+    await expect(treeNode(page, SITA.fullName)).toHaveCount(1);
+  });
+});
+
+test.describe("AC-ft-206 | 6.3.1 | SC-14 | happy — expanding a sibling", () => {
+  test("AC-ft-206: expanding Kiran shows Ravi, Arun and Meera, each once", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    await expect(treeNode(page, "Kiran Mehta")).toHaveCount(1); // Given: shown as Arun's brother
+
+    await expandButton(page, "Kiran Mehta").click();
+
+    for (const name of [RAVI.fullName, ARUN.fullName, "Meera Mehta", "Kiran Mehta"]) {
+      await expect(treeNode(page, name)).toHaveCount(1);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// 6.6.5: left to right, oldest first
+// ---------------------------------------------------------------------------------------
+
+test.describe("AC-ft-210 | 6.6.5 | SC-14 | happy — children are drawn oldest first", () => {
+  test("AC-ft-210: Arun (1980), Meera (1983), Kiran (1985) are drawn left to right", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    await expandButton(page, RAVI.fullName).click();
+    await expect(treeNode(page, "Kiran Mehta")).toHaveCount(1);
+
+    const left = async (name: string) => (await treeNode(page, name).boundingBox())!.x;
+    expect(await left(ARUN.fullName)).toBeLessThan(await left("Meera Mehta"));
+    expect(await left("Meera Mehta")).toBeLessThan(await left("Kiran Mehta"));
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// 3.2: linking joins branches without duplicating people
+// ---------------------------------------------------------------------------------------
+
+test.describe("AC-ft-68 | 3.2 | SC-9 | end-to-end — setting a father joins two branches", () => {
+  test("AC-ft-68: after Ravi is set as Arun's father, expanding Ravi shows Gopal and Kamala", async ({ page }) => {
+    // Given Arun has mother Sita and no father; Ravi and his parents exist, not linked to Arun.
+    await updateThroughApi(page, ARUN.id, { mother: { id: SITA.id, fullName: SITA.fullName } });
+    const gopal = await createThroughApi(page, { fullName: "Gopal Mehta", gender: "MALE" });
+    const kamala = await createThroughApi(page, { fullName: "Kamala Mehta", gender: "FEMALE" });
+    await updateThroughApi(page, RAVI.id, { father: { id: gopal, fullName: "Gopal Mehta" }, mother: { id: kamala, fullName: "Kamala Mehta" } });
+
+    // When the admin sets Ravi as Arun's father, and expands Ravi from Arun's view.
+    await openEdit(page, ARUN.id, ARUN.fullName, { signedIn: true });
+    await pickParent(page, "Father", RAVI.fullName);
+    await save(page);
+    await openTreeOn(page, ARUN.id);
+    await expandButton(page, RAVI.fullName).click();
+
+    // Then Gopal and Kamala are Ravi's parents, in one connected tree.
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(1);
+    await expect(treeNode(page, "Kamala Mehta")).toHaveCount(1);
+    await expect(treeLine(page, TREE.parentLine("Gopal Mehta", "father", RAVI.fullName))).toHaveCount(1);
+    await expect(treeLine(page, TREE.parentLine("Kamala Mehta", "mother", RAVI.fullName))).toHaveCount(1);
+    await expect(allNodes(page)).toHaveCount(5); // Arun, Sita, Ravi, Gopal, Kamala
+  });
+});
+
+test.describe("AC-ft-69 | 3.2 | SC-9 | end-to-end — picking an existing person adds no one", () => {
+  test("AC-ft-69: the tree still has N people, and one Ravi Mehta is found", async ({ page }) => {
+    const before = countPeople(); // N, including Ravi; Arun has no father
+    await openEdit(page, ARUN.id, ARUN.fullName, { signedIn: true });
+    await pickParent(page, "Father", RAVI.fullName);
+    await save(page);
+
+    expect(countPeople()).toBe(before);
+    expect(await searchNames(page, "Ravi Mehta")).toEqual(["Ravi Mehta"]);
+  });
+});
+
+test.describe("AC-ft-74 | 3.5, 2.5 | SC-25 | end-to-end — removing a father link", () => {
+  test("AC-ft-74: Kiran is no longer shown as Arun's sibling", async ({ page }) => {
+    // Given Arun and Kiran are siblings only through their father Ravi (Kiran has no mother).
+    await updateThroughApi(page, ARUN.id, { father: { id: RAVI.id, fullName: RAVI.fullName } });
+    await createThroughApi(page, { fullName: "Kiran Mehta", gender: "MALE", father: { id: RAVI.id } });
+    await openTreeOn(page, ARUN.id);
+    await expect(treeNode(page, "Kiran Mehta")).toHaveCount(1);
+
+    // When the father link is removed, saved, and Arun is expanded (the tree is opened again).
+    await updateThroughApi(page, ARUN.id, { father: null });
+    await openTreeOn(page, ARUN.id);
+
+    await expect(treeNode(page, "Kiran Mehta")).toHaveCount(0);
+  });
+});

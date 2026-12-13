@@ -1,7 +1,8 @@
-import { useCallback, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAround, signOut } from "./api.ts";
+import { useCallback, useMemo, useState } from "react";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { fetchAround, signOut, type Around } from "./api.ts";
 import { TreeCanvas } from "./TreeCanvas.tsx";
+import { visibleTree } from "./treeView.ts";
 
 /**
  * The tree screen (§8.1). §8 lists its top bar as: search box, "Add person", "Sign out".
@@ -26,11 +27,38 @@ export function TreeScreen(props: {
   const { notice, centerId, onAddPerson, onViewDetails } = props;
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const around = useQuery({
-    queryKey: ["around", centerId],
-    queryFn: () => fetchAround(centerId!),
-    enabled: centerId !== null,
-  });
+  // 6.3.5: the center starts expanded. Expanding a node fetches one more generation (6.3.1);
+  // a different center starts again from just the center. The center is always fetched, so it
+  // is never hidden (6.3.4), even when collapsed.
+  const [open, setOpen] = useState<{ centerId: string | null; ids: ReadonlySet<string> }>({ centerId: null, ids: new Set() });
+  const expanded = useMemo<ReadonlySet<string>>(
+    () => (centerId === null ? new Set() : open.centerId === centerId ? open.ids : new Set([centerId])),
+    [centerId, open],
+  );
+  const toFetch = centerId === null ? [] : [centerId, ...[...expanded].filter((id) => id !== centerId)];
+  const results = useQueries({ queries: toFetch.map((id) => ({ queryKey: ["around", id], queryFn: () => fetchAround(id) })) });
+  const centerGone = centerId !== null && results[0]?.data === null;
+  const updated = results.map((r) => r.dataUpdatedAt).join(",");
+  const tree = useMemo(() => {
+    if (centerId === null) return null;
+    const arounds = new Map<string, Around>();
+    toFetch.forEach((id, i) => {
+      const data = results[i]?.data;
+      if (data) arounds.set(id, data);
+    });
+    return arounds.has(centerId) ? visibleTree(centerId, expanded, arounds) : null;
+    // results changes identity every render; dataUpdatedAt says when the data really changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centerId, expanded, updated]);
+  const toggle = useCallback(
+    (id: string) => {
+      const next = new Set(expanded);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      setOpen({ centerId, ids: next });
+    },
+    [centerId, expanded],
+  );
   const viewDetails = useCallback((id: string) => onViewDetails(id), [onViewDetails]);
 
   async function onSignOut() {
@@ -56,8 +84,10 @@ export function TreeScreen(props: {
         </p>
       )}
       <main data-testid="tree-screen" className="relative flex-1">
-        {around.data === null && <p className="p-4">This person no longer exists.</p>}
-        {around.data && centerId && <TreeCanvas around={around.data} centerId={centerId} onViewDetails={viewDetails} />}
+        {centerGone && <p className="p-4">This person no longer exists.</p>}
+        {tree && centerId && (
+          <TreeCanvas around={tree} centerId={centerId} expanded={expanded} onToggle={toggle} onViewDetails={viewDetails} />
+        )}
       </main>
     </div>
   );
