@@ -69,7 +69,7 @@ function isWebLink(value: string): boolean {
  * month, or a date like 31/02 is refused. Message wording under the owner's "you can decide
  * the error message" (1.10). Not asserted by any test.
  */
-function dateMessage(label: string): string {
+export function dateMessage(label: string): string {
   return `${label} must be a real date, or the year alone.`;
 }
 
@@ -80,7 +80,7 @@ function toNumber(value: unknown): number | null | undefined {
 }
 
 /** Returns the date, null for unknown, or undefined when it isn't a real 1.4 date. */
-function readDate(value: unknown): PartialDate | null | undefined {
+export function readDate(value: unknown): PartialDate | null | undefined {
   if (value === null || value === undefined) return null;
   if (typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
@@ -174,4 +174,38 @@ export function parentBirthProblem(parent: PartialDate | null, child: PartialDat
   }
   const key = (d: PartialDate) => d.year * 10000 + d.month! * 100 + d.day!;
   return key(parent) >= key(child) ? "bornBefore" : null;
+}
+
+export const SPOUSE_STATUSES = ["CURRENT", "DIVORCED", "WIDOWED"] as const; // 2.6
+export type SpouseStatus = (typeof SPOUSE_STATUSES)[number];
+
+const dayKey = (d: PartialDate) => d.year * 10000 + (d.month ?? 0) * 100 + (d.day ?? 0);
+
+/** 2.9.3, 2.9.5: is this date after today (the admin's device date)? A year-only date by its year. */
+export function isFuture(date: PartialDate | null, today: PartialDate): boolean {
+  if (!date) return false;
+  if (date.month === null) return date.year > today.year;
+  return dayKey(date) > dayKey(today);
+}
+
+/**
+ * 2.9.2, 2.9.4.3, 2.9.4.4: is a marriage date outside this spouse's lifetime?
+ * - Before birth is outside. When the marriage or the birth is year-only, the same year
+ *   counts as outside too (2.9.4.3, 2.9.4.4).
+ * - After death is outside. When the marriage or the death is year-only, the same year is
+ *   allowed (2.9.4.3, 2.9.4.4).
+ */
+export function outsideLifetime(marriage: PartialDate | null, birth: PartialDate | null, death: PartialDate | null): boolean {
+  if (!marriage) return false;
+  if (birth) {
+    if (marriage.month === null || birth.month === null) {
+      if (marriage.year <= birth.year) return true;
+    } else if (dayKey(marriage) < dayKey(birth)) return true;
+  }
+  if (death) {
+    if (marriage.month === null || death.month === null) {
+      if (marriage.year > death.year) return true;
+    } else if (dayKey(marriage) > dayKey(death)) return true;
+  }
+  return false;
 }

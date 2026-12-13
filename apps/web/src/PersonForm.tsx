@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { fetchPerson, NO_DATE, savePerson, type DateBoxes, type FieldError, type PersonFields } from "./api.ts";
+import { DateInput, Messages } from "./FormParts.tsx";
 import { ParentField } from "./ParentField.tsx";
+import { SpouseList } from "./SpouseList.tsx";
 
 const EMPTY: PersonFields = {
   fullName: "",
@@ -15,6 +17,7 @@ const EMPTY: PersonFields = {
   story: "",
   father: null,
   mother: null,
+  spouses: [],
 };
 
 type TextFieldName = "fullName" | "contactNumber" | "alternateContactNumber" | "homeAddress" | "mapLink" | "story";
@@ -25,7 +28,7 @@ export type SavedNotice = { storyShortened: boolean };
  * The Add / Edit person form (§8.1), with the fields built so far, in §8.1 order:
  * Full name*, Gender* (Male / Female), Birth date, Alive / Deceased, Death date,
  * Contact number, Alternate contact number, Home address, Map location link, Story,
- * Father, Mother; then "Save" and "Cancel". Spouses and photos arrive with later units.
+ * Father, Mother, Spouses; then "Save" and "Cancel". Photos arrive with a later unit.
  *
  * Death date shows only while the status is Deceased (1.6.2, §8.1). Switching to Alive
  * empties it, so it can't be saved (1.6.2: cleared automatically).
@@ -149,6 +152,7 @@ export function PersonForm({
 
         <ParentField label="Father" value={fields.father} onChange={(father) => setFields((f) => ({ ...f, father }))} messages={messagesFor("father")} />
         <ParentField label="Mother" value={fields.mother} onChange={(mother) => setFields((f) => ({ ...f, mother }))} messages={messagesFor("mother")} />
+        <SpouseList value={fields.spouses} onChange={(spouses) => setFields((f) => ({ ...f, spouses }))} messagesFor={messagesFor} />
 
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className="min-h-11 rounded border px-3">
@@ -160,17 +164,6 @@ export function PersonForm({
         </div>
       </form>
     </main>
-  );
-}
-
-function Messages({ messages }: { messages: string[] }) {
-  if (messages.length === 0) return null;
-  return (
-    <div className="text-red-700">
-      {messages.map((message) => (
-        <p key={message}>{message}</p>
-      ))}
-    </div>
   );
 }
 
@@ -203,32 +196,5 @@ function TextInput(props: {
       {hint && <span className="text-sm text-gray-600">{hint}</span>}
       <Messages messages={messages} />
     </div>
-  );
-}
-
-/** §8.3: a date is three boxes, day, month and year; the year alone may be filled (1.4). */
-function DateInput(props: { label: string; value: DateBoxes; onChange: (value: DateBoxes) => void; messages: string[] }) {
-  const { label, value, onChange, messages } = props;
-  const box = (part: keyof DateBoxes, name: string, width: string) => (
-    <label className="flex flex-col gap-1">
-      <span className="text-sm">{name}</span>
-      <input
-        inputMode="numeric"
-        value={value[part]}
-        onChange={(e) => onChange({ ...value, [part]: e.target.value })}
-        className={`min-h-11 rounded border px-3 ${width}`}
-      />
-    </label>
-  );
-  return (
-    <fieldset>
-      <legend>{label}</legend>
-      <div className="mt-1 flex gap-2">
-        {box("day", "Day", "w-16")}
-        {box("month", "Month", "w-16")}
-        {box("year", "Year", "w-24")}
-      </div>
-      <Messages messages={messages} />
-    </fieldset>
   );
 }

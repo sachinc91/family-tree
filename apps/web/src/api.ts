@@ -46,7 +46,20 @@ export type ParentChoice =
   | { kind: "new"; fullName: string; gender: "MALE" | "FEMALE" | null }
   | null;
 
-/** The person fields built so far (§11 Person / PersonInput, UOW-04 to UOW-06), as the form holds them. */
+export type SpouseStatus = "CURRENT" | "DIVORCED" | "WIDOWED";
+
+/**
+ * One spouse on the form (2.6, §11 PersonInput.spouses). `who` is null while the admin is
+ * still picking or creating the person (3.1).
+ */
+export type SpouseEntry = {
+  key: string;
+  who: Exclude<ParentChoice, null> | null;
+  status: SpouseStatus | null;
+  marriageDate: DateBoxes;
+};
+
+/** The person fields built so far (§11 Person / PersonInput, UOW-04 to UOW-07), as the form holds them. */
 export type PersonFields = {
   fullName: string;
   gender: "MALE" | "FEMALE" | null;
@@ -60,6 +73,7 @@ export type PersonFields = {
   story: string;
   father: ParentChoice;
   mother: ParentChoice;
+  spouses: SpouseEntry[];
 };
 
 export const NO_DATE: DateBoxes = { day: "", month: "", year: "" };
@@ -106,6 +120,14 @@ export async function fetchPerson(id: string): Promise<PersonFields | null> {
     story: text("story"),
     father: toChoice(body.father),
     mother: toChoice(body.mother),
+    spouses: ((body.spouses as { person: { id: string; fullName: string }; status: SpouseStatus; marriageDate: ApiDate }[]) ?? []).map(
+      (s) => ({
+        key: s.person.id,
+        who: { kind: "existing", id: s.person.id, fullName: s.person.fullName },
+        status: s.status,
+        marriageDate: toBoxes(s.marriageDate),
+      }),
+    ),
   };
 }
 
@@ -131,6 +153,12 @@ export async function searchPeople(text: string): Promise<PersonSummary[]> {
   return (await response.json()) as PersonSummary[];
 }
 
+/** 2.9.5: "today" is the date on the admin's own device. */
+function deviceToday() {
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+}
+
 /** POST /api/people (no id) or PUT /api/people/{id}. A 422 carries every broken rule (2.10). */
 export async function savePerson(id: string | null, fields: PersonFields): Promise<SaveResult> {
   const body = {
@@ -139,6 +167,10 @@ export async function savePerson(id: string | null, fields: PersonFields): Promi
     deathDate: fields.status === "DECEASED" ? fromBoxes(fields.deathDate) : null,
     father: fromChoice(fields.father),
     mother: fromChoice(fields.mother),
+    spouses: fields.spouses
+      .filter((s) => s.who !== null)
+      .map((s) => ({ person: fromChoice(s.who), status: s.status, marriageDate: fromBoxes(s.marriageDate) })),
+    today: deviceToday(),
   };
   const response = await fetch(id ? `/api/people/${encodeURIComponent(id)}` : "/api/people", {
     method: id ? "PUT" : "POST",

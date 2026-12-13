@@ -62,6 +62,16 @@ export const FORM = {
   newPersonFullName: "New person's full name",
   newPersonGender: "New person's gender",
   removeLink: "Remove",
+  // UOW-07 (§8.1, 2.6): Spouses, each with a status and a marriage date.
+  spouses: "Spouses",
+  addSpouse: "Add spouse",
+  newSpouse: "New spouse",
+  spouseEntry: (fullName: string) => `Spouse: ${fullName}`,
+  spouseStatus: "Spouse status",
+  current: "Current",
+  divorced: "Divorced",
+  widowed: "Widowed",
+  marriageDate: "Marriage date",
   save: "Save",
   cancel: "Cancel",
   /** Edit opens from "View details" (§8.1, UOW-12); until then the tests use its address. */
@@ -83,4 +93,12 @@ export const PERSON_MESSAGES = {
   motherFemale: "A mother must be Female.", // 2.7.4
   parentBornBefore: "A parent must be born before their child.", // 2.8
   parentEarlierYear: "A parent must be born in an earlier year than their child when only the year is known.", // 2.9.4.2
+  spouseOfOwn: (fullName: string, relative: "parent" | "child" | "sibling") =>
+    `${fullName} can't be the spouse of their own ${relative}.`, // 2.7.3
+  spouseAlsoParent: (spouse: string, person: string, role: "father" | "mother") =>
+    `${spouse} is already ${person}'s spouse and can't also be their ${role}.`, // 2.7.3
+  ownSpouse: (fullName: string) => `${fullName} can't be their own spouse.`, // 2.7.5
+  alreadySpouse: (fullName: string, other: string) => `${fullName} is already ${other}'s spouse.`, // 2.7.6
+  marriageWithinLifetimes: "Marriage date must be within both spouses' lifetimes.", // 2.9.2
+  futureDate: (which: "Birth" | "Death" | "Marriage") => `${which} date can't be in the future.`, // 2.9.3
 } as const;

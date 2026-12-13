@@ -98,7 +98,8 @@ export function resetPeople(people: readonly SeedPerson[]): void {
   const rows = people.map(
     (p) => `INSERT INTO people (id, full_name, gender) VALUES (${sqlLiteral(p.id)}, ${sqlLiteral(p.fullName)}, ${sqlLiteral(p.gender)});`,
   );
-  executeSql(["DELETE FROM people;", ...rows].join("\n"));
+  // Spouse links (UOW-07) point at people, so they go first.
+  executeSql(["DELETE FROM spouse_links;", "DELETE FROM people;", ...rows].join("\n"));
 }
 
 /** How many people are stored, to check "nothing is saved" on Add. */

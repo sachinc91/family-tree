@@ -1,5 +1,5 @@
 // §11 people endpoints covered so far: search, read one, add, edit (Vision Doc 1–4, 8.2).
-// Spouses and photos arrive with later units.
+// Spouses are in spouses.ts; photos arrive with later units.
 import { and, asc, eq, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -12,8 +12,10 @@ import {
   type Gender,
   type PartialDate,
   type PersonFields,
+  readDate,
 } from "@family-tree/shared";
 import { people } from "./db/schema.ts";
+import { readSpouses, spouseErrors, spousesOf, spouseStatements, type SpouseChoice } from "./spouses.ts";
 import type { AppEnv } from "./env.ts";
 
 type Db = ReturnType<typeof drizzle>;
@@ -52,6 +54,7 @@ async function toPerson(db: Db, row: PersonRow, extra: { storyShortened?: boolea
     story: row.story,
     father: await link(row.fatherId),
     mother: await link(row.motherId),
+    spouses: await spousesOf(db, row.id),
     ...extra,
   };
 }
@@ -192,18 +195,46 @@ export async function getPerson(c: Context<AppEnv>) {
   return c.json(await toPerson(db, row));
 }
 
-type Checked = { fields: PersonFields; parents: ParentsResult; storyShortened: boolean };
+type Checked = { fields: PersonFields; parents: ParentsResult; spouses: SpouseChoice[]; storyShortened: boolean };
+
+/** 2.9.5: "today" is the admin's device date, sent with each save; the server's date if missing. */
+function todayOf(input: Record<string, unknown>): PartialDate {
+  const sent = readDate(input.today);
+  if (sent && sent.month !== null) return sent;
+  const now = new Date();
+  return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1, day: now.getUTCDate() };
+}
 
 /** Every rule for one save, checked together (1.1.5, 2.10). */
 async function checkSave(db: Db, personId: string | null, input: Record<string, unknown>): Promise<Checked | FieldError[]> {
   const checked = checkPersonFields(input);
   const parents = await readParents(db, input);
-  const errors = [...(checked.ok ? [] : checked.errors), ...parents.errors];
+  const spouses = await readSpouses(db, input);
+  const errors = [...(checked.ok ? [] : checked.errors), ...parents.errors, ...spouses.errors];
   if (checked.ok) {
-    errors.push(...(await lineageErrors(db, personId, checked.value.fullName, checked.value.birthDate, parents)));
+    const { fullName, birthDate, deathDate } = checked.value;
+    errors.push(...(await lineageErrors(db, personId, fullName, birthDate, parents)));
+    const link = (p: Parent | null) => (p ? { id: p.id, fullName: p.fullName } : null);
+    errors.push(
+      ...(await spouseErrors(
+        db,
+        {
+          id: personId,
+          fullName,
+          birthDate,
+          deathDate,
+          fatherId: parents.father?.id ?? null,
+          motherId: parents.mother?.id ?? null,
+          father: link(parents.father),
+          mother: link(parents.mother),
+        },
+        spouses.spouses,
+        todayOf(input),
+      )),
+    );
   }
   if (!checked.ok || errors.length > 0) return errors;
-  return { fields: checked.value, parents, storyShortened: checked.storyShortened };
+  return { fields: checked.value, parents, spouses: spouses.spouses, storyShortened: checked.storyShortened };
 }
 
 /** New parents created with this save (1.11.2): written in the same batch as the person. */
@@ -235,7 +266,8 @@ export async function addPerson(c: Context<AppEnv>) {
   const insert = db
     .insert(people)
     .values({ id, ...toColumns(result.fields), ...parentColumns(result.parents), createdAt: now, updatedAt: now });
-  await runInOrder(db, [...newParentInserts(db, result.parents, now), insert]);
+  const spouseWrites = spouseStatements(db, id, result.spouses, now);
+  await runInOrder(db, [...newParentInserts(db, result.parents, now), insert, ...spouseWrites.creates, ...spouseWrites.links]);
   const row = (await findPerson(db, id))!;
   // 1.8.2: storyShortened is true right after a save that cut the story (§11 Person).
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }), 201);
@@ -259,7 +291,8 @@ export async function editPerson(c: Context<AppEnv>) {
     .update(people)
     .set({ ...toColumns(result.fields), ...parentColumns(result.parents), version: sql`${people.version} + 1`, updatedAt: now })
     .where(and(eq(people.id, id)));
-  await runInOrder(db, [...newParentInserts(db, result.parents, now), update]);
+  const spouseWrites = spouseStatements(db, id, result.spouses, now);
+  await runInOrder(db, [...newParentInserts(db, result.parents, now), update, ...spouseWrites.creates, ...spouseWrites.links]);
   const row = (await findPerson(db, id))!;
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }));
 }

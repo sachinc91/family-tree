@@ -17,6 +17,16 @@ export const PERSON_MESSAGES = {
   motherFemale: "A mother must be Female.", // 2.7.4
   parentBornBefore: "A parent must be born before their child.", // 2.8
   parentEarlierYear: "A parent must be born in an earlier year than their child when only the year is known.", // 2.9.4.2
+  spouseOfOwn: (fullName: string, relative: "parent" | "child" | "sibling") =>
+    `${fullName} can't be the spouse of their own ${relative}.`, // 2.7.3
+  spouseAlsoParent: (spouse: string, person: string, role: "father" | "mother") =>
+    `${spouse} is already ${person}'s spouse and can't also be their ${role}.`, // 2.7.3
+  ownSpouse: (fullName: string) => `${fullName} can't be their own spouse.`, // 2.7.5
+  alreadySpouse: (fullName: string, other: string) => `${fullName} is already ${other}'s spouse.`, // 2.7.6
+  marriageWithinLifetimes: "Marriage date must be within both spouses' lifetimes.", // 2.9.2
+  futureDate: (which: "Birth" | "Death" | "Marriage") => `${which} date can't be in the future.`, // 2.9.3
+  /** UNCONFIRMED (not in the Vision Doc): a spouse sent without a status. */
+  spouseStatusMissing: "Choose a status for each spouse.",
   /** UNCONFIRMED (not in the Vision Doc): a picked person who no longer exists. */
   personGone: "That person no longer exists. Pick someone else.",
 } as const;

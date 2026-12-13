@@ -46,7 +46,7 @@ export function ParentField(props: {
   );
 }
 
-function RemoveButton({ onClick }: { onClick: () => void }) {
+export function RemoveButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="min-h-11 rounded border px-3">
       Remove
@@ -54,12 +54,13 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function NewPerson(props: {
+export function NewPerson(props: {
   id: string;
   value: Extract<ParentChoice, { kind: "new" }>;
   onChange: (value: ParentChoice) => void;
+  removable?: boolean;
 }) {
-  const { id, value, onChange } = props;
+  const { id, value, onChange, removable = true } = props;
   return (
     <div className="flex flex-col gap-2 rounded border p-2">
       <label className="flex flex-col gap-1">
@@ -86,14 +87,16 @@ function NewPerson(props: {
           ))}
         </div>
       </div>
-      <div>
-        <RemoveButton onClick={() => onChange(null)} />
-      </div>
+      {removable && (
+        <div>
+          <RemoveButton onClick={() => onChange(null)} />
+        </div>
+      )}
     </div>
   );
 }
 
-function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) => void; onCreate: () => void }) {
+export function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) => void; onCreate: () => void }) {
   const [text, setText] = useState("");
   const [results, setResults] = useState<PersonSummary[] | null>(null);
 

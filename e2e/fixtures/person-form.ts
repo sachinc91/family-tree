@@ -21,7 +21,11 @@ export type StoredPerson = {
   storyShortened?: boolean;
   father: { id: string; fullName: string } | null;
   mother: { id: string; fullName: string } | null;
+  spouses: StoredSpouse[];
 };
+
+export type SpouseStatus = "CURRENT" | "DIVORCED" | "WIDOWED";
+export type StoredSpouse = { person: { id: string; fullName: string }; status: SpouseStatus; marriageDate: PartialDate | null };
 
 /** Any alert() from typed markup would open a dialog; record them so a test can fail on one. */
 export function watchDialogs(page: Page): string[] {
@@ -124,4 +128,53 @@ export async function searchNames(page: Page, text: string): Promise<string[]> {
   const response = await page.request.get(`/api/people?search=${encodeURIComponent(text)}`);
   expect(response.status()).toBe(200);
   return ((await response.json()) as { fullName: string }[]).map((p) => p.fullName);
+}
+
+/** Give a person exactly these spouse links through the API (the "Given" of an AC). */
+export async function setSpousesThroughApi(
+  page: Page,
+  id: string,
+  spouses: { id: string; status: SpouseStatus; marriageDate?: PartialDate | null }[],
+) {
+  await updateThroughApi(page, id, {
+    spouses: spouses.map((s) => ({ person: { id: s.id, fullName: "" }, status: s.status, marriageDate: s.marriageDate ?? null })),
+  });
+}
+
+export function spouseEntry(page: Page, fullName: string) {
+  return page.getByRole("group", { name: FORM.spouseEntry(fullName), exact: true });
+}
+
+const STATUS_LABEL: Record<SpouseStatus, string> = { CURRENT: FORM.current, DIVORCED: FORM.divorced, WIDOWED: FORM.widowed };
+
+/**
+ * "Add {name} as a spouse with status {s} and marriage date {d}" on the open form (2.6, 3.1):
+ * "Add spouse", pick the person, choose the status, type the date.
+ */
+export async function addSpouse(
+  page: Page,
+  fullName: string,
+  options: { status: SpouseStatus; marriageDate?: { day?: number; month?: number; year: number } },
+) {
+  await page.getByRole("button", { name: FORM.addSpouse }).click();
+  const fresh = page.getByRole("group", { name: FORM.newSpouse, exact: true });
+  await fresh.getByLabel(FORM.pickerSearch).fill(fullName);
+  await fresh.getByRole("button", { name: fullName, exact: true }).click();
+  const entry = spouseEntry(page, fullName).last();
+  await expect(entry).toBeVisible();
+  await setSpouse(entry, options);
+}
+
+/** Change a spouse entry's status and, if given, its marriage date. */
+export async function setSpouse(
+  entry: ReturnType<typeof spouseEntry>,
+  options: { status: SpouseStatus; marriageDate?: { day?: number; month?: number; year: number } },
+) {
+  await entry.getByRole("radio", { name: STATUS_LABEL[options.status], exact: true }).check();
+  if (options.marriageDate) {
+    const date = entry.getByRole("group", { name: FORM.marriageDate });
+    await date.getByLabel(FORM.day).fill(options.marriageDate.day?.toString() ?? "");
+    await date.getByLabel(FORM.month).fill(options.marriageDate.month?.toString() ?? "");
+    await date.getByLabel(FORM.year).fill(options.marriageDate.year.toString());
+  }
 }

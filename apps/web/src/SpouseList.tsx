@@ -1,0 +1,87 @@
+import { NO_DATE, type SpouseEntry, type SpouseStatus } from "./api.ts";
+import { DateInput, Messages } from "./FormParts.tsx";
+import { NewPerson, Picker, RemoveButton } from "./ParentField.tsx";
+
+const STATUS_LABELS: Record<SpouseStatus, string> = { CURRENT: "Current", DIVORCED: "Divorced", WIDOWED: "Widowed" };
+
+/**
+ * The Spouses part of the Add / Edit form (§8.1, 2.6): each spouse with a status (current,
+ * divorced or widowed) and an optional marriage date. A person may have several (2.6.1).
+ *
+ * What shows, and when:
+ * - "Add spouse" always; it adds an entry for picking or creating the person (3.1).
+ * - An entry still being filled ("New spouse"): the search box and "Create a new person";
+ *   once a person is picked or being created, it becomes "Spouse: {name}".
+ * - Every entry: status, marriage date and "Remove" (3.5: removing takes the link away
+ *   from both people when saved, 2.6.2).
+ * Each entry's §4 messages show under it (§8.1); the rules are checked on Save (2.7, 2.9).
+ *
+ * UNCONFIRMED (not in the Vision Doc): a new entry starts with no status chosen; saving one
+ * without a status shows "Choose a status for each spouse."
+ */
+export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: SpouseEntry[]) => void; messagesFor: (field: string) => string[] }) {
+  const { value, onChange, messagesFor } = props;
+  const update = (key: string, change: Partial<SpouseEntry>) => onChange(value.map((s) => (s.key === key ? { ...s, ...change } : s)));
+  const remove = (key: string) => onChange(value.filter((s) => s.key !== key));
+  const add = () => onChange([...value, { key: crypto.randomUUID(), who: null, status: null, marriageDate: NO_DATE }]);
+
+  return (
+    <fieldset>
+      <legend>Spouses</legend>
+      <div className="mt-1 flex flex-col gap-3">
+        {value.map((spouse) => {
+          // The server numbers only the entries that were sent: those with a person.
+          const sentIndex = spouse.who === null ? -1 : value.filter((s) => s.who !== null).indexOf(spouse);
+          const name = spouse.who === null ? "New spouse" : `Spouse: ${spouse.who.fullName || "new person"}`;
+          return (
+            <section key={spouse.key} role="group" aria-label={name} className="flex flex-col gap-2 rounded border p-2">
+              {spouse.who === null && (
+                <Picker
+                  onPick={(p) => update(spouse.key, { who: { kind: "existing", id: p.id, fullName: p.fullName } })}
+                  onCreate={() => update(spouse.key, { who: { kind: "new", fullName: "", gender: null } })}
+                />
+              )}
+              {spouse.who?.kind === "existing" && <span>{spouse.who.fullName}</span>}
+              {spouse.who?.kind === "new" && (
+                <NewPerson
+                  id={`spouse-${spouse.key}`}
+                  value={spouse.who}
+                  removable={false}
+                  onChange={(who) => update(spouse.key, { who: who as SpouseEntry["who"] })}
+                />
+              )}
+
+              <div>
+                <span id={`spouse-status-${spouse.key}`}>Spouse status</span>
+                <div role="radiogroup" aria-labelledby={`spouse-status-${spouse.key}`} className="mt-1 flex flex-wrap gap-4">
+                  {(Object.keys(STATUS_LABELS) as SpouseStatus[]).map((status) => (
+                    <label key={status} className="flex min-h-11 items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`spouse-status-${spouse.key}`}
+                        checked={spouse.status === status}
+                        onChange={() => update(spouse.key, { status })}
+                      />
+                      {STATUS_LABELS[status]}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <DateInput label="Marriage date" value={spouse.marriageDate} onChange={(marriageDate) => update(spouse.key, { marriageDate })} messages={[]} />
+              <Messages messages={sentIndex < 0 ? [] : messagesFor(`spouses.${sentIndex}`)} />
+              <div>
+                <RemoveButton onClick={() => remove(spouse.key)} />
+              </div>
+            </section>
+          );
+        })}
+        <div>
+          <button type="button" onClick={add} className="min-h-11 rounded border px-3">
+            Add spouse
+          </button>
+        </div>
+      </div>
+    </fieldset>
+  );
+}

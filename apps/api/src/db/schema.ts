@@ -1,6 +1,6 @@
 // Drizzle view of the tables in migrations/. The SQL migrations are the source of truth;
 // keep this file in step with them.
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const admin = sqliteTable("admin", {
   username: text("username").notNull(),
@@ -29,6 +29,20 @@ export const people = sqliteTable("people", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/** 2.6: one shared row per couple, ids in sorted order (person_a < person_b). */
+export const spouseLinks = sqliteTable(
+  "spouse_links",
+  {
+    personA: text("person_a").notNull(),
+    personB: text("person_b").notNull(),
+    status: text("status", { enum: ["CURRENT", "DIVORCED", "WIDOWED"] }).notNull(),
+    marriageYear: integer("marriage_year"),
+    marriageMonth: integer("marriage_month"),
+    marriageDay: integer("marriage_day"),
+  },
+  (t) => [primaryKey({ columns: [t.personA, t.personB] })],
+);
 
 export const sessions = sqliteTable("sessions", {
   idHash: text("id_hash").primaryKey(),
