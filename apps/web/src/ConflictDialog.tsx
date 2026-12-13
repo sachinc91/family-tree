@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { DateBoxes, ParentChoice, PersonFields } from "./api.ts";
 
 /** 4.2 message, exactly as in §4. */
@@ -54,38 +55,41 @@ export function ConflictDialog(props: {
   onDiscard: () => void;
 }) {
   const { mine, newer, busy, onOverwrite, onDiscard } = props;
+  const panel = useRef<HTMLDivElement>(null);
+  // Move the keyboard focus into the dialog when it opens.
+  useEffect(() => panel.current?.focus(), []);
   const theirs = new Map(lines(newer));
   const differing = lines(mine).filter(([label, value]) => theirs.get(label) !== value);
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="conflict-title" className="max-h-full w-full max-w-xl overflow-auto rounded bg-white p-4">
-        <p id="conflict-title" className="mb-3 font-semibold">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="conflict-title" tabIndex={-1} ref={panel} className="max-h-full w-full max-w-xl overflow-auto rounded-t-2xl bg-surface p-5 shadow-card sm:rounded-2xl">
+        <p id="conflict-title" className="mb-4 rounded-lg bg-notice-soft px-3 py-2 font-semibold text-notice-ink">
           {CHANGED_ELSEWHERE}
         </p>
-        <table className="mb-4 w-full text-left text-sm">
+        <table className="mb-5 w-full text-left text-sm">
           <thead>
             <tr>
               <th className="pr-2"></th>
-              <th className="pr-2">Newer version</th>
-              <th>Your changes</th>
+              <th className="pr-2 pb-1 text-ink-2">Newer version</th>
+              <th className="pb-1 text-ink-2">Your changes</th>
             </tr>
           </thead>
           <tbody>
             {differing.map(([label, value]) => (
-              <tr key={label} className="align-top">
-                <th className="pr-2 font-normal">{label}</th>
-                <td className="pr-2 break-words">{theirs.get(label) || "—"}</td>
-                <td className="break-words">{value || "—"}</td>
+              <tr key={label} className="border-t border-line align-top">
+                <th className="py-2 pr-2 font-medium">{label}</th>
+                <td className="py-2 pr-2 break-words">{theirs.get(label) || "—"}</td>
+                <td className="py-2 font-medium break-words text-brand">{value || "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={onOverwrite} className="min-h-11 rounded border px-3">
+        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          <button type="button" disabled={busy} onClick={onOverwrite} className="btn btn-primary">
             Overwrite with my changes
           </button>
-          <button type="button" disabled={busy} onClick={onDiscard} className="min-h-11 rounded border px-3">
+          <button type="button" disabled={busy} onClick={onDiscard} className="btn">
             Discard my changes
           </button>
         </div>

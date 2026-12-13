@@ -1,5 +1,6 @@
 import { NO_DATE, type SpouseEntry, type SpouseStatus } from "./api.ts";
 import { DateInput, Messages } from "./FormParts.tsx";
+import { IconPlus } from "./Icons.tsx";
 import { NewPerson, Picker, RemoveButton } from "./ParentField.tsx";
 
 const STATUS_LABELS: Record<SpouseStatus, string> = { CURRENT: "Current", DIVORCED: "Divorced", WIDOWED: "Widowed" };
@@ -26,22 +27,22 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
   const add = () => onChange([...value, { key: crypto.randomUUID(), who: null, status: null, marriageDate: NO_DATE }]);
 
   return (
-    <fieldset>
-      <legend>Spouses</legend>
+    <fieldset className="rounded-xl border border-line p-3">
+      <legend className="label px-1">Spouses</legend>
       <div className="mt-1 flex flex-col gap-3">
         {value.map((spouse) => {
           // The server numbers only the entries that were sent: those with a person.
           const sentIndex = spouse.who === null ? -1 : value.filter((s) => s.who !== null).indexOf(spouse);
           const name = spouse.who === null ? "New spouse" : `Spouse: ${spouse.who.fullName || "new person"}`;
           return (
-            <section key={spouse.key} role="group" aria-label={name} className="flex flex-col gap-2 rounded border p-2">
+            <section key={spouse.key} role="group" aria-label={name} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-3">
               {spouse.who === null && (
                 <Picker
                   onPick={(p) => update(spouse.key, { who: { kind: "existing", id: p.id, fullName: p.fullName } })}
                   onCreate={() => update(spouse.key, { who: { kind: "new", fullName: "", gender: null, birthDate: NO_DATE } })}
                 />
               )}
-              {spouse.who?.kind === "existing" && <span>{spouse.who.fullName}</span>}
+              {spouse.who?.kind === "existing" && <span className="rounded-lg bg-brand-soft px-3 py-2 font-medium break-words">{spouse.who.fullName}</span>}
               {spouse.who?.kind === "new" && (
                 <NewPerson
                   id={`spouse-${spouse.key}`}
@@ -52,10 +53,10 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
               )}
 
               <div>
-                <span id={`spouse-status-${spouse.key}`}>Spouse status</span>
-                <div role="radiogroup" aria-labelledby={`spouse-status-${spouse.key}`} className="mt-1 flex flex-wrap gap-4">
+                <span id={`spouse-status-${spouse.key}`} className="label">Spouse status</span>
+                <div role="radiogroup" aria-labelledby={`spouse-status-${spouse.key}`} className="mt-1.5 flex flex-wrap gap-2">
                   {(Object.keys(STATUS_LABELS) as SpouseStatus[]).map((status) => (
-                    <label key={status} className="flex min-h-11 items-center gap-2">
+                    <label key={status} className="choice">
                       <input
                         type="radio"
                         name={`spouse-status-${spouse.key}`}
@@ -77,7 +78,8 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
           );
         })}
         <div>
-          <button type="button" onClick={add} className="min-h-11 rounded border px-3">
+          <button type="button" onClick={add} className="btn btn-small">
+            <IconPlus size={16} />
             Add spouse
           </button>
         </div>

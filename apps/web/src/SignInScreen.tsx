@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { signIn } from "./api.ts";
+import { Logo } from "./Icons.tsx";
 
 /**
  * Sign-in screen (§8.1): Username, Password, "Sign in" button and nothing else; no other
- * links (9.2.3). The error line sits under the button.
+ * links (9.2.3). The error line sits under the button. The mark above the form is a
+ * picture only: no words are added to this screen.
  * The error line shows only when the last sign-in attempt was refused (9.2.1).
  */
 export function SignInScreen() {
@@ -28,34 +30,38 @@ export function SignInScreen() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          <span>Username</span>
+    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-brand-soft to-bg p-4">
+      <form onSubmit={onSubmit} className="card flex w-full max-w-sm flex-col gap-4 p-6 sm:p-8">
+        <div className="mb-2 flex justify-center">
+          <Logo size={56} />
+        </div>
+        <label className="flex flex-col gap-1.5">
+          <span className="label">Username</span>
           <input
             name="username"
             autoComplete="username"
+            autoFocus
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="min-h-11 rounded border px-3"
+            className="input"
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span>Password</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="label">Password</span>
           <input
             name="password"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="min-h-11 rounded border px-3"
+            className="input"
           />
         </label>
-        <button type="submit" disabled={busy} className="min-h-11 rounded border px-3">
+        <button type="submit" disabled={busy} className="btn btn-primary mt-1">
           Sign in
         </button>
         {error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
             {error}
           </p>
         )}

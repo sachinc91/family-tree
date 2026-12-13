@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { searchPeople } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
+import { IconSearch } from "./Icons.tsx";
 
 /** 8.2: shown when nothing matches. */
 const NO_PEOPLE = "No people found.";
@@ -17,21 +18,25 @@ export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
   const found = useQuery({ queryKey: ["search", typed], queryFn: () => searchPeople(typed), enabled: typed !== "" });
 
   return (
-    <div className="relative mr-auto min-w-0 flex-1 sm:max-w-sm">
+    <div className="relative w-full sm:max-w-md">
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-2">
+        <IconSearch />
+      </span>
       <input
         type="search"
         aria-label="Search people"
         placeholder="Search people"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="min-h-11 w-full rounded border px-3"
+        onKeyDown={(e) => e.key === "Escape" && setText("")}
+        className="input pl-10"
       />
       {typed !== "" && found.data && (
-        <div className="absolute inset-x-0 top-full z-20 max-h-80 overflow-auto rounded border bg-white shadow">
+        <div className="absolute inset-x-0 top-full z-40 mt-2 max-h-80 overflow-auto rounded-xl border border-line bg-surface shadow-card">
           {found.data.length === 0 ? (
-            <p className="p-3">{NO_PEOPLE}</p>
+            <p className="p-4 text-ink-2">{NO_PEOPLE}</p>
           ) : (
-            <ul aria-label="Search results">
+            <ul aria-label="Search results" className="divide-y divide-line">
               {found.data.map((p) => (
                 <li key={p.id}>
                   <button
@@ -40,13 +45,13 @@ export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
                       setText("");
                       onSelect(p.id);
                     }}
-                    className="flex min-h-11 w-full items-center gap-2 p-2 text-left"
+                    className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-2"
                   >
-                    <Avatar gender={p.gender} size="h-8 w-8" />
-                    <span data-testid="result-name" className="break-words">
+                    <Avatar gender={p.gender} size="h-9 w-9" />
+                    <span data-testid="result-name" className="min-w-0 flex-1 break-words font-medium">
                       {p.fullName}
                     </span>
-                    <span data-testid="result-line" className="ml-auto text-sm text-gray-600">
+                    <span data-testid="result-line" className="chip">
                       {p.nodeLine}
                     </span>
                   </button>

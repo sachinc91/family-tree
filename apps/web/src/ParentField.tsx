@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NO_DATE, searchPeople, type ParentChoice, type PersonSummary } from "./api.ts";
 import { DateInput } from "./FormParts.tsx";
+import { IconX } from "./Icons.tsx";
 
 /**
  * The Father or Mother part of the Add / Edit form (§8.1, 3.1).
@@ -24,12 +25,12 @@ export function ParentField(props: {
   const { label, value, onChange, messages } = props;
   const id = label.toLowerCase();
   return (
-    <fieldset>
-      <legend>{label}</legend>
+    <fieldset className="rounded-xl border border-line p-3">
+      <legend className="label px-1">{label}</legend>
       <div className="mt-1 flex flex-col gap-2">
         {value?.kind === "existing" && (
-          <div className="flex items-center gap-2">
-            <span>{value.fullName}</span>
+          <div className="flex items-center gap-3 rounded-lg bg-brand-soft py-1 pl-3 pr-1">
+            <span className="flex-1 font-medium break-words">{value.fullName}</span>
             <RemoveButton onClick={() => onChange(null)} />
           </div>
         )}
@@ -37,7 +38,7 @@ export function ParentField(props: {
         {value === null && <Picker onPick={(p) => onChange({ kind: "existing", id: p.id, fullName: p.fullName })} onCreate={() => onChange({ kind: "new", fullName: "", gender: null, birthDate: NO_DATE })} />}
       </div>
       {messages.length > 0 && (
-        <div className="text-red-700">
+        <div className="error-text mt-2">
           {messages.map((m) => (
             <p key={m}>{m}</p>
           ))}
@@ -49,7 +50,8 @@ export function ParentField(props: {
 
 export function RemoveButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-11 rounded border px-3">
+    <button type="button" onClick={onClick} className="btn btn-small btn-quiet">
+      <IconX size={16} />
       Remove
     </button>
   );
@@ -63,20 +65,20 @@ export function NewPerson(props: {
 }) {
   const { id, value, onChange, removable = true } = props;
   return (
-    <div className="flex flex-col gap-2 rounded border p-2">
-      <label className="flex flex-col gap-1">
-        <span>New person's full name</span>
+    <div className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
+      <label className="flex flex-col gap-1.5">
+        <span className="label">New person's full name</span>
         <input
           value={value.fullName}
           onChange={(e) => onChange({ ...value, fullName: e.target.value })}
-          className="min-h-11 rounded border px-3"
+          className="input"
         />
       </label>
       <div>
-        <span id={`${id}-new-gender`}>New person's gender</span>
+        <span id={`${id}-new-gender`} className="label">New person's gender</span>
         <div role="radiogroup" aria-labelledby={`${id}-new-gender`} className="mt-1 flex gap-4">
           {(["MALE", "FEMALE"] as const).map((gender) => (
-            <label key={gender} className="flex min-h-11 items-center gap-2">
+            <label key={gender} className="choice">
               <input
                 type="radio"
                 name={`${id}-new-gender`}
@@ -128,16 +130,16 @@ export function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) =
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1">
-        <span>Search for a person</span>
-        <input value={text} onChange={(e) => setText(e.target.value)} className="min-h-11 rounded border px-3" />
+      <label className="flex flex-col gap-1.5">
+        <span className="label">Search for a person</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} className="input" />
       </label>
-      {results !== null && results.length === 0 && <p>No people found.</p>}
+      {results !== null && results.length === 0 && <p className="text-ink-2">No people found.</p>}
       {results !== null && results.length > 0 && (
         <ul className="flex flex-col gap-1">
           {results.map((person) => (
             <li key={person.id}>
-              <button type="button" onClick={() => onPick(person)} className="min-h-11 w-full rounded border px-3 text-left">
+              <button type="button" onClick={() => onPick(person)} className="btn w-full justify-start text-left">
                 {person.fullName}
               </button>
             </li>
@@ -145,7 +147,7 @@ export function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) =
         </ul>
       )}
       <div>
-        <button type="button" onClick={onCreate} className="min-h-11 rounded border px-3">
+        <button type="button" onClick={onCreate} className="btn btn-small">
           Create a new person
         </button>
       </div>

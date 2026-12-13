@@ -4,7 +4,7 @@ import type { DateBoxes } from "./api.ts";
 export function Messages({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null;
   return (
-    <div className="text-red-700">
+    <div className="error-text">
       {messages.map((message) => (
         <p key={message}>{message}</p>
       ))}
@@ -17,18 +17,18 @@ export function DateInput(props: { label: string; value: DateBoxes; onChange: (v
   const { label, value, onChange, messages } = props;
   const box = (part: keyof DateBoxes, name: string, width: string) => (
     <label className="flex flex-col gap-1">
-      <span className="text-sm">{name}</span>
+      <span className="hint">{name}</span>
       <input
         inputMode="numeric"
         value={value[part]}
         onChange={(e) => onChange({ ...value, [part]: e.target.value })}
-        className={`min-h-11 rounded border px-3 ${width}`}
+        className={`input ${width}`}
       />
     </label>
   );
   return (
     <fieldset>
-      <legend>{label}</legend>
+      <legend className="label mb-1.5">{label}</legend>
       <div className="mt-1 flex gap-2">
         {box("day", "Day", "w-16")}
         {box("month", "Month", "w-16")}

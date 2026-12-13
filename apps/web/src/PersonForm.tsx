@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { fetchPerson, NO_DATE, savePerson, type DateBoxes, type FieldError, type PersonFields } from "./api.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
+import { Logo } from "./Icons.tsx";
 import { DateInput, Messages } from "./FormParts.tsx";
 import { ParentField } from "./ParentField.tsx";
 import { SpouseList } from "./SpouseList.tsx";
@@ -104,7 +105,7 @@ export function PersonForm({
     setConflict(null);
   }
 
-  if (missing) return <p className="p-4">This person no longer exists.</p>;
+  if (missing) return <p className="p-6 text-center text-ink-2">This person no longer exists.</p>;
   if (!loaded) return null;
 
   const messagesFor = (field: string | null) => errors.filter((e) => e.field === field).map((e) => e.message);
@@ -114,20 +115,25 @@ export function PersonForm({
     setFields((f) => ({ ...f, status, deathDate: status === "ALIVE" ? NO_DATE : f.deathDate }));
 
   return (
-    <main className="mx-auto max-w-xl p-4">
-      <h1 className="mb-4 text-xl">{id === null ? "Add person" : "Edit person"}</h1>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <main className="min-h-dvh bg-bg">
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
+        <Logo />
+        <h1 className="text-lg font-semibold">{id === null ? "Add person" : "Edit person"}</h1>
+      </header>
+      <form onSubmit={onSubmit} noValidate className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-4">
         <Messages messages={messagesFor(null)} />
 
+        <section className="card flex flex-col gap-4">
+        <h2 className="card-title mb-0">Basics</h2>
         <TextInput label="Full name" required value={fields.fullName} onChange={setText("fullName")} messages={messagesFor("fullName")} />
 
         <div>
-          <span id="gender-label">
-            Gender <span aria-hidden="true">*</span>
+          <span id="gender-label" className="label">
+            Gender <span aria-hidden="true" className="text-danger">*</span>
           </span>
-          <div role="radiogroup" aria-labelledby="gender-label" className="mt-1 flex gap-4">
+          <div role="radiogroup" aria-labelledby="gender-label" className="mt-1.5 flex flex-wrap gap-2">
             {(["MALE", "FEMALE"] as const).map((value) => (
-              <label key={value} className="flex min-h-11 items-center gap-2">
+              <label key={value} className="choice">
                 <input
                   type="radio"
                   name="gender"
@@ -145,10 +151,10 @@ export function PersonForm({
         <DateInput label="Birth date" value={fields.birthDate} onChange={setDate("birthDate")} messages={messagesFor("birthDate")} />
 
         <div>
-          <span id="status-label">Status</span>
-          <div role="radiogroup" aria-labelledby="status-label" className="mt-1 flex gap-4">
+          <span id="status-label" className="label">Status</span>
+          <div role="radiogroup" aria-labelledby="status-label" className="mt-1.5 flex flex-wrap gap-2">
             {(["ALIVE", "DECEASED"] as const).map((value) => (
-              <label key={value} className="flex min-h-11 items-center gap-2">
+              <label key={value} className="choice">
                 <input type="radio" name="status" value={value} checked={fields.status === value} onChange={() => setStatus(value)} />
                 {value === "ALIVE" ? "Alive" : "Deceased"}
               </label>
@@ -160,6 +166,10 @@ export function PersonForm({
           <DateInput label="Death date" value={fields.deathDate} onChange={setDate("deathDate")} messages={messagesFor("deathDate")} />
         )}
 
+        </section>
+
+        <section className="card flex flex-col gap-4">
+        <h2 className="card-title mb-0">Contact and story</h2>
         <TextInput label="Contact number" inputMode="tel" value={fields.contactNumber} onChange={setText("contactNumber")} messages={messagesFor("contactNumber")} />
         <TextInput label="Alternate contact number" inputMode="tel" value={fields.alternateContactNumber} onChange={setText("alternateContactNumber")} messages={messagesFor("alternateContactNumber")} />
         <TextInput label="Home address" multiline value={fields.homeAddress} onChange={setText("homeAddress")} messages={messagesFor("homeAddress")} />
@@ -174,15 +184,21 @@ export function PersonForm({
           hint={`${fields.story.length.toLocaleString("en-US")} / 2,000`}
         />
 
+        </section>
+
+        <section className="card flex flex-col gap-4">
+        <h2 className="card-title mb-0">Family</h2>
         <ParentField label="Father" value={fields.father} onChange={(father) => setFields((f) => ({ ...f, father }))} messages={messagesFor("father")} />
         <ParentField label="Mother" value={fields.mother} onChange={(mother) => setFields((f) => ({ ...f, mother }))} messages={messagesFor("mother")} />
         <SpouseList value={fields.spouses} onChange={(spouses) => setFields((f) => ({ ...f, spouses }))} messagesFor={messagesFor} />
 
-        <div className="flex gap-2">
-          <button type="submit" disabled={busy} className="min-h-11 rounded border px-3">
+        </section>
+
+        <div className="sticky bottom-3 z-20 mb-4 flex gap-2 rounded-2xl border border-line bg-surface/95 p-3 shadow-card backdrop-blur">
+          <button type="submit" disabled={busy} className="btn btn-primary flex-1 sm:flex-none sm:min-w-32">
             Save
           </button>
-          <button type="button" onClick={onCancel} className="min-h-11 rounded border px-3">
+          <button type="button" onClick={onCancel} className="btn">
             Cancel
           </button>
         </div>
@@ -204,13 +220,13 @@ function TextInput(props: {
   inputMode?: "tel" | "url";
 }): ReactNode {
   const { label, value, onChange, messages, required, multiline, rows = 3, hint, inputMode } = props;
-  const className = "min-h-11 rounded border px-3 py-2";
+  const className = "input";
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex flex-col gap-1">
-        <span>
+      <label className="flex flex-col gap-1.5">
+        <span className="label">
           {label}
-          {required && <span aria-hidden="true"> *</span>}
+          {required && <span aria-hidden="true" className="text-danger"> *</span>}
         </span>
         {multiline ? (
           <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={className} />
@@ -218,7 +234,7 @@ function TextInput(props: {
           <input value={value} inputMode={inputMode} onChange={(e) => onChange(e.target.value)} className={className} />
         )}
       </label>
-      {hint && <span className="text-sm text-gray-600">{hint}</span>}
+      {hint && <span className="hint self-end">{hint}</span>}
       <Messages messages={messages} />
     </div>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAround, signOut, type Around } from "./api.ts";
+import { IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { TreeCanvas } from "./TreeCanvas.tsx";
 import { visibleTree } from "./treeView.ts";
@@ -72,26 +73,45 @@ export function TreeScreen(props: {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-2 border-b p-2">
-        <SearchBox onSelect={onSelectPerson} />
-        <button type="button" onClick={onAddPerson} className="min-h-11 rounded border px-3">
-          Add person
-        </button>
-        <button type="button" onClick={onSignOut} disabled={busy} className="min-h-11 rounded border px-3">
-          Sign out
-        </button>
+      {/* On a phone the search box drops to its own full-width row under the logo and buttons. */}
+      <header className="z-30 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-3 py-2 sm:flex-nowrap sm:gap-x-3">
+        <Logo />
+        <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
+          <SearchBox onSelect={onSelectPerson} />
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" onClick={onAddPerson} className="btn btn-primary">
+            <IconUserPlus />
+            <span>Add person</span>
+          </button>
+          <button type="button" onClick={onSignOut} disabled={busy} className="btn btn-quiet">
+            <IconSignOut />
+            <span className="sr-only sm:not-sr-only">Sign out</span>
+          </button>
+        </div>
       </header>
       {notice && (
-        <p role="status" className="border-b bg-yellow-50 p-2">
+        <p role="status" className="border-b border-line bg-notice-soft px-4 py-2 text-sm font-medium text-notice-ink">
           {notice}
         </p>
       )}
-      <main data-testid="tree-screen" className="relative flex-1">
-        {centerGone && <p className="p-4">This person no longer exists.</p>}
+      <main data-testid="tree-screen" className="relative flex-1 bg-bg">
+        {centerGone && <p className="p-6 text-center text-ink-2">This person no longer exists.</p>}
+        {centerId === null && <EmptyTree />}
         {tree && centerId && (
           <TreeCanvas key={centerId} around={tree} centerId={centerId} expanded={expanded} onToggle={toggle} onViewDetails={viewDetails} />
         )}
       </main>
+    </div>
+  );
+}
+
+/** Shown at "/" until the own record (UOW-16) decides where the tree opens. */
+function EmptyTree() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+      <Logo size={64} />
+      <p className="max-w-xs text-ink-2">Search for someone above to see their family, or add a new person.</p>
     </div>
   );
 }
