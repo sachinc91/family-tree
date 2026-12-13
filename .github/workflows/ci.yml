@@ -16,7 +16,9 @@ jobs:
         with:
           node-version: 24
       - run: corepack pnpm install --frozen-lockfile
-      - run: corepack pnpm --filter @family-tree/e2e exec playwright install --with-deps chromium
+      # chromium runs every unit's tests; webkit is Safari for the §7.3 journey, and the
+      # runner image already has Google Chrome and Microsoft Edge for the channel projects.
+      - run: corepack pnpm --filter @family-tree/e2e exec playwright install --with-deps chromium webkit
       - name: Type-check
         run: |
           for d in apps/api apps/web e2e tools/hash-password; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done

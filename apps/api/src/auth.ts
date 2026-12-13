@@ -17,12 +17,20 @@ const LOCK_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 
 const COOKIE_OPTIONS = {
-  // §7.1.1: sent only over HTTPS, unreadable by page scripts, never sent by other sites.
+  // §7.1.1: unreadable by page scripts, never sent by other sites.
   httpOnly: true,
-  secure: true,
   sameSite: "Strict",
   path: "/",
 } as const;
+
+/**
+ * §7.1.1: the cookie is sent only over HTTPS. The live site is HTTPS, so it always gets
+ * "Secure" there. The local development server is plain HTTP, where Safari refuses to keep a
+ * Secure cookie at all, so the flag is left off for it; nothing reaches it from outside.
+ */
+function cookieOptions(c: Context<AppEnv>) {
+  return { ...COOKIE_OPTIONS, secure: new URL(c.req.url).protocol === "https:" };
+}
 
 function toHex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -122,7 +130,7 @@ export async function signIn(c: Context<AppEnv>) {
     passwordFingerprint: await passwordFingerprint(account.passwordHash),
   });
 
-  setCookie(c, SESSION_COOKIE, token, { ...COOKIE_OPTIONS, maxAge: SESSION_DAYS * 24 * 60 * 60 });
+  setCookie(c, SESSION_COOKIE, token, { ...cookieOptions(c), maxAge: SESSION_DAYS * 24 * 60 * 60 });
   return c.body(null, 204);
 }
 
@@ -132,7 +140,7 @@ export async function signOut(c: Context<AppEnv>) {
   if (token) {
     await drizzle(c.env.DB).delete(sessions).where(eq(sessions.idHash, await sha256Hex(token)));
   }
-  deleteCookie(c, SESSION_COOKIE, COOKIE_OPTIONS);
+  deleteCookie(c, SESSION_COOKIE, cookieOptions(c));
   return c.body(null, 204);
 }
 
