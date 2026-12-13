@@ -1,0 +1,47 @@
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_758d3353c720cb 29-30
+apps/api/src/relatives.ts
+  s_61f8ac60c440ba::t_758d3353c720cb 4,41,71-72
+  s_61f8ac60c440ba::t_c514b082cfdab8 68-69
+apps/web/src/DetailsScreen.tsx
+  s_61f8ac60c440ba::t_ae60eb75c49521 2-3,5,29-30,37,39-41,61-68,114-127
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_78a37172dc34f6 298-309
+  s_61f8ac60c440ba::t_758d3353c720cb 3,33,169
+  s_61f8ac60c440ba::t_fc65d010796845 310
+apps/api/migrations/0007_deleted.sql
+  s_61f8ac60c440ba::t_758d3353c720cb 1-3
+apps/api/src/spouses.ts
+  s_61f8ac60c440ba::t_758d3353c720cb 4,76,220
+apps/api/src/tree.ts
+  s_61f8ac60c440ba::t_758d3353c720cb 4,62,92,123
+  s_61f8ac60c440ba::t_c514b082cfdab8 70-78,82-83
+apps/web/src/App.tsx
+  s_61f8ac60c440ba::t_ae60eb75c49521 51-52
+e2e/tests/uow-15-delete.spec.ts
+  s_61f8ac60c440ba::t_414398ca66c0cc 1-215
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_78a37172dc34f6 6,25
+apps/web/src/ConfirmDialog.tsx
+  s_61f8ac60c440ba::t_ae60eb75c49521 1-49
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_414398ca66c0cc 125-146
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_ae60eb75c49521 183-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5873cd02d8dfb879654e28a00e7de9087513379b",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
