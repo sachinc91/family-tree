@@ -15,6 +15,7 @@ import {
   readDate,
 } from "@family-tree/shared";
 import { people } from "./db/schema.ts";
+import { relativesOf } from "./relatives.ts";
 import { readSpouses, spouseErrors, spousesOf, spouseStatements, type SpouseChoice } from "./spouses.ts";
 import type { AppEnv } from "./env.ts";
 
@@ -179,7 +180,8 @@ export async function getPerson(c: Context<AppEnv>) {
   const db = drizzle(c.env.DB);
   const row = await findPerson(db, c.req.param("id")!);
   if (!row) return c.body(null, 404);
-  return c.json(await toPerson(db, row));
+  // The full record also lists the labeled relatives (6.6); a save's answer doesn't need them.
+  return c.json({ ...(await toPerson(db, row)), relatives: await relativesOf(db, row) });
 }
 
 type Checked = { fields: PersonFields; parents: ParentsResult; spouses: SpouseChoice[]; storyShortened: boolean };

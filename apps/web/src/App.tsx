@@ -47,6 +47,7 @@ export function App() {
         id={id}
         onEdit={() => go({ screen: "edit", id })}
         onBack={() => go({ screen: "tree", centerId: id })}
+        onOpenRelative={(other) => go({ screen: "details", id: other })}
       />
     );
   }

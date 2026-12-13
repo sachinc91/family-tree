@@ -1,31 +1,105 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchPerson } from "./api.ts";
+import { fetchDetails, formatDate, type PersonDetails } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
 import { IconArrowLeft } from "./Icons.tsx";
 
+/** A web link is made clickable only when it really is http or https (1.5.3, 1.9). */
+const isWebLink = (value: string) => /^https?:\/\//i.test(value);
+
+/** The fields to show, in §8.1 order. A field with nothing in it is left out, not shown blank (§8.1). */
+function fieldsOf(person: PersonDetails): { label: string; value: string; link?: boolean; long?: boolean }[] {
+  const rows = [
+    { label: "Gender", value: person.gender === "MALE" ? "Male" : "Female" },
+    { label: "Birth date", value: formatDate(person.birthDate) },
+    { label: "Status", value: person.status === "DECEASED" ? "Deceased" : "Alive" },
+    { label: "Death date", value: person.status === "DECEASED" ? formatDate(person.deathDate) : "" },
+    { label: "Contact number", value: person.contactNumber },
+    { label: "Alternate contact number", value: person.alternateContactNumber },
+    { label: "Home address", value: person.homeAddress, long: true },
+    { label: "Map location link", value: person.mapLink, link: true },
+    { label: "Story", value: person.story, long: true },
+  ];
+  return rows.filter((r) => Boolean(r.value)); // empty fields arrive as null or ""
+}
+
 /**
- * The person's full record, opened by "View details" (6.4). UOW-12 fills it in with every
- * field and the labeled relatives (6.5, 6.6); for now it names the person and offers Edit.
- * Every value is shown as plain text (1.9).
+ * The person's full record, opened by "View details" (6.4): every filled field (6.5) and the
+ * labeled relatives (6.6), in the order 6.6.5 gives. Photos arrive with UOW-17/18 and Delete
+ * with UOW-15. Every value is shown as plain text (1.9); the map link opens in a new tab.
  */
-export function DetailsScreen({ id, onEdit, onBack }: { id: string; onEdit: () => void; onBack: () => void }) {
-  const person = useQuery({ queryKey: ["person", id], queryFn: () => fetchPerson(id) });
-  if (person.data === undefined) return null;
-  if (person.data === null) return <p className="p-6 text-center text-ink-2">This person no longer exists.</p>;
+export function DetailsScreen(props: {
+  id: string;
+  onEdit: () => void;
+  onBack: () => void;
+  onOpenRelative: (id: string) => void;
+}) {
+  const { id, onEdit, onBack, onOpenRelative } = props;
+  const found = useQuery({ queryKey: ["details", id], queryFn: () => fetchDetails(id) });
+  if (found.data === undefined) return null;
+  const person = found.data;
+  if (person === null) return <p className="p-6 text-center text-ink-2">This person no longer exists.</p>;
+  const fields = fieldsOf(person);
+
   return (
     <main className="min-h-dvh bg-bg">
-      <div className="mx-auto max-w-2xl px-4 py-6">
-        <button type="button" onClick={onBack} className="btn btn-quiet -ml-3 mb-3">
-          <IconArrowLeft />
-          Back to tree
-        </button>
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
+        <div>
+          <button type="button" onClick={onBack} className="btn btn-quiet -ml-3">
+            <IconArrowLeft />
+            Back to tree
+          </button>
+        </div>
+
         <section className="card flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
-          <Avatar gender={person.data.gender ?? "MALE"} size="h-20 w-20" />
-          <h1 className="flex-1 text-2xl font-semibold break-words">{person.data.fullName}</h1>
+          <Avatar gender={person.gender} size="h-20 w-20" />
+          <h1 className="flex-1 text-2xl font-semibold break-words">{person.fullName}</h1>
           <button type="button" onClick={onEdit} className="btn btn-primary">
             Edit
           </button>
         </section>
+
+        <section className="card">
+          <h2 className="card-title">Details</h2>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[11rem_1fr]">
+            {fields.map((f) => (
+              <div key={f.label} className="contents">
+                <dt className="label text-ink-2">{f.label}</dt>
+                <dd className={f.long ? "break-words whitespace-pre-wrap" : "break-words"}>
+                  {f.link && isWebLink(f.value) ? (
+                    <a href={f.value} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-2">
+                      {f.value}
+                    </a>
+                  ) : (
+                    f.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {person.relatives.length > 0 && (
+          <section className="card">
+            <h2 className="card-title">Relatives</h2>
+            <ul aria-label="Relatives" className="divide-y divide-line">
+              {person.relatives.map((r) => (
+                <li key={`${r.label}-${r.id}`} className="flex min-h-11 items-center gap-1 py-1">
+                  <span className="text-ink-2">{r.label}</span>:{" "}
+                  <a
+                    href={`/people/${encodeURIComponent(r.id)}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenRelative(r.id);
+                    }}
+                    className="font-medium text-brand underline underline-offset-2"
+                  >
+                    {r.fullName}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </main>
   );

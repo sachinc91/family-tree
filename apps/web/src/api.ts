@@ -177,6 +177,39 @@ function todayParam(): string {
   return `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
 }
 
+/** One relative on the full record, with the label they have to this person (6.6). */
+export type Relative = { label: string; id: string; fullName: string };
+
+/** GET /api/people/{id} as the full record shows it (6.5, 6.6). */
+export type PersonDetails = {
+  id: string;
+  fullName: string;
+  gender: "MALE" | "FEMALE";
+  birthDate: ApiDate;
+  status: "ALIVE" | "DECEASED";
+  deathDate: ApiDate;
+  contactNumber: string;
+  alternateContactNumber: string;
+  homeAddress: string;
+  mapLink: string;
+  story: string;
+  relatives: Relative[];
+};
+
+export async function fetchDetails(id: string): Promise<PersonDetails | null> {
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GET /api/people/${id} failed with ${response.status}`);
+  return (await response.json()) as PersonDetails;
+}
+
+/** 8.3: a date is shown as dd/mm/yyyy, or the year alone when only the year is known. */
+export function formatDate(date: ApiDate): string {
+  if (!date) return "";
+  if (date.month === null || date.day === null) return String(date.year);
+  return `${String(date.day).padStart(2, "0")}/${String(date.month).padStart(2, "0")}/${date.year}`;
+}
+
 /** 2.9.5: "today" is the date on the admin's own device. */
 function deviceToday() {
   const now = new Date();
