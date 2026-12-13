@@ -7,3 +7,6 @@ e2e/test-results/
 e2e/playwright-report/
 *.log
 bash.exe.stackdump
+
+# IDE settings
+.idea/
