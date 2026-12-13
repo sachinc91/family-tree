@@ -1,0 +1,55 @@
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_3a9ca542028184 60
+packages/shared/src/messages.ts
+  s_61f8ac60c440ba::t_e2fd4565bcfb51 42-45
+apps/web/src/SearchBox.tsx
+  s_61f8ac60c440ba::t_5a51f3bd7ca53f 50
+apps/web/src/TreeCanvas.tsx
+  s_61f8ac60c440ba::t_5a51f3bd7ca53f 56
+apps/web/src/PersonForm.tsx
+  s_61f8ac60c440ba::t_11610fc357a1ac 62,64-69,210-212
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_adcfaeac005902 194-200
+apps/web/src/Avatar.tsx
+  s_61f8ac60c440ba::t_5a51f3bd7ca53f 1-18,20-30,33-35,40-44
+apps/api/src/photos.ts
+  s_61f8ac60c440ba::t_e2fd4565bcfb51 4,8
+  s_61f8ac60c440ba::t_8314b27ff6515a 110-143
+e2e/tests/uow-18-gallery.spec.ts
+  s_61f8ac60c440ba::t_adcfaeac005902 1-62,64-67,69-116
+  s_61f8ac60c440ba::t_fdaa4e88e83e55 63,68
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_8314b27ff6515a 42
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_5a51f3bd7ca53f 194-209,231
+apps/web/src/ParentField.tsx
+  s_61f8ac60c440ba::t_5a51f3bd7ca53f 145
+apps/web/src/PhotoSection.tsx
+  s_61f8ac60c440ba::t_11610fc357a1ac 3-4,12-13,79,84-101,103-114,116-171
+apps/api/migrations/0010_profile_photo.sql
+  s_61f8ac60c440ba::t_8314b27ff6515a 1-2
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_e2fd4565bcfb51 7,31-32
+apps/api/src/tree.ts
+  s_61f8ac60c440ba::t_e2fd4565bcfb51 14
+  s_61f8ac60c440ba::t_3894ee1f67cbf1 45
+apps/web/src/DetailsScreen.tsx
+  s_61f8ac60c440ba::t_11610fc357a1ac 95-100
+  s_61f8ac60c440ba::t_5a51f3bd7ca53f 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d8947f5c956bfaa792e116533e356e6af16772e4",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
