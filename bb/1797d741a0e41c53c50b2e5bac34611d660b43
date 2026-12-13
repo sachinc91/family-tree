@@ -1,0 +1,27 @@
+apps/web/src/TreeCanvas.tsx
+  s_61f8ac60c440ba::t_31915a52d41490 143-145
+  s_61f8ac60c440ba::t_96e20adf148dc5 1,191,193-194,205
+  s_61f8ac60c440ba::t_109afa6e5efc35 102-117
+e2e/fixtures/tree.ts
+  s_61f8ac60c440ba::t_31915a52d41490 27-31
+e2e/tests/uow-10-tree-nodes.spec.ts
+  s_61f8ac60c440ba::t_31915a52d41490 21,118-127,135
+e2e/tests/uow-11-expand-collapse.spec.ts
+  s_61f8ac60c440ba::t_31915a52d41490 24,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb1797d741a0e41c53c50b2e5bac34611d660b43",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
