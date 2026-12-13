@@ -2,6 +2,16 @@
 // keep this file in step with them.
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export const photos = sqliteTable("photos", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull(),
+  objectKey: text("object_key").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  bytes: integer("bytes").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
 export const admin = sqliteTable("admin", {
   username: text("username").notNull(),
   passwordHash: text("password_hash").notNull(),

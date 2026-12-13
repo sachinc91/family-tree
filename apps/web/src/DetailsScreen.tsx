@@ -4,6 +4,7 @@ import { deletePerson, fetchDetails, formatDate, type PersonDetails } from "./ap
 import { Avatar } from "./Avatar.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { IconArrowLeft } from "./Icons.tsx";
+import { PhotoGallery } from "./PhotoSection.tsx";
 
 /** A web link is made clickable only when it really is http or https (1.5.3, 1.9). */
 const isWebLink = (value: string) => /^https?:\/\//i.test(value);
@@ -26,8 +27,8 @@ function fieldsOf(person: PersonDetails): { label: string; value: string; link?:
 
 /**
  * The person's full record, opened by "View details" (6.4): every filled field (6.5) and the
- * labeled relatives (6.6), in the order 6.6.5 gives, and Edit and Delete (5.2.1). Photos arrive
- * with UOW-17/18. Every value is shown as plain text (1.9); the map link opens in a new tab.
+ * labeled relatives (6.6), in the order 6.6.5 gives, and Edit and Delete (5.2.1), plus the
+ * photo gallery (8.4); photo actions arrive with UOW-18. Every value is shown as plain text (1.9); the map link opens in a new tab.
  */
 export function DetailsScreen(props: {
   id: string;
@@ -87,6 +88,13 @@ export function DetailsScreen(props: {
             ))}
           </dl>
         </section>
+
+        {person.photos.length > 0 && (
+          <section className="card">
+            <h2 className="card-title">Photos</h2>
+            <PhotoGallery photos={person.photos} />
+          </section>
+        )}
 
         {person.relatives.length > 0 && (
           <section className="card">

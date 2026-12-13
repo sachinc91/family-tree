@@ -32,3 +32,13 @@ export const PERSON_MESSAGES = {
   /** UNCONFIRMED (not in the Vision Doc): a picked person who no longer exists. */
   personGone: "That person no longer exists. Pick someone else.",
 } as const;
+
+/** Photo messages, exactly as in §4 (1.7.4, 1.7.6, 1.7.7). */
+export const PHOTO_MESSAGES = {
+  tooLarge: (fileName: string) => `${fileName} is larger than 10 MB.`, // 1.7.4
+  wrongFormat: (fileName: string) => `${fileName} isn't a JPG, PNG or HEIC image.`, // 1.7.4
+  tooManyPhotos: "A person can have up to 20 photos.", // 1.7.4
+  storageFull: "Photo storage is full. Delete some photos to add more.", // 1.7.6
+  /** UNCONFIRMED (not in the Vision Doc): the server refused the compressed file (§11 413 / 415). */
+  photoRefused: "That photo couldn't be saved. Try another photo.",
+} as const;

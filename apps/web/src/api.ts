@@ -1,4 +1,5 @@
 // Calls to the API (Vision Doc §11). Same origin, so the session cookie goes along by itself.
+import { PHOTO_MESSAGES } from "@family-tree/shared";
 
 export type Me = { signedIn: false } | { signedIn: true; ownPersonId: string | null; treeIsEmpty: boolean };
 
@@ -210,7 +211,28 @@ export type PersonDetails = {
   mapLink: string;
   story: string;
   relatives: Relative[];
+  photos: Photo[];
 };
+
+/** A stored photo (1.7.5): always a JPG, at most 2,048 px and 500 KB. */
+export type Photo = { id: string; width: number; height: number; bytes: number };
+
+export type UploadResult = { ok: true; photo: Photo } | { ok: false; message: string };
+
+/**
+ * POST /api/people/{id}/photos (§11): the browser-compressed JPG. 507 means photo storage is
+ * full (1.7.6), 422 means the person already has 20 photos (1.7.4).
+ */
+export async function uploadPhoto(personId: string, jpg: Blob): Promise<UploadResult> {
+  const response = await fetch(`/api/people/${encodeURIComponent(personId)}/photos`, {
+    method: "POST",
+    headers: { "content-type": "image/jpeg" },
+    body: jpg,
+  });
+  if (response.status === 201) return { ok: true, photo: (await response.json()) as Photo };
+  const body = (await response.json().catch(() => null)) as { errors?: { message: string }[] } | null;
+  return { ok: false, message: body?.errors?.[0]?.message ?? PHOTO_MESSAGES.photoRefused };
+}
 
 export async function fetchDetails(id: string): Promise<PersonDetails | null> {
   const response = await fetch(`/api/people/${encodeURIComponent(id)}`);

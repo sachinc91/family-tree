@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
 import { getMe, putMe } from "./me.ts";
+import { addPhoto, getPhotoFile } from "./photos.ts";
 import { addPerson, deletePerson, editPerson, getPerson } from "./people.ts";
 import { getAround, searchPeople } from "./tree.ts";
 
@@ -25,5 +26,7 @@ app.post("/api/people", addPerson);
 app.put("/api/people/:id", editPerson);
 app.delete("/api/people/:id", deletePerson);
 app.get("/api/people/:id/around", getAround);
+app.post("/api/people/:id/photos", addPhoto);
+app.get("/api/photos/:id", getPhotoFile);
 
 export default app;

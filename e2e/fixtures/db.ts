@@ -117,7 +117,7 @@ export function resetPeople(people: readonly SeedPerson[]): void {
   // Spouse links (UOW-07) point at people, so they go first.
   // Own record (UOW-16): by default the first person, so a test opens on the tree as before.
   const own = people[0] ? sqlLiteral(people[0].id) : "NULL";
-  executeSql(["DELETE FROM spouse_links;", "DELETE FROM people;", ...rows, `UPDATE admin SET own_person_id = ${own};`].join("\n"));
+  executeSql(["DELETE FROM photos;", "DELETE FROM spouse_links;", "DELETE FROM people;", ...rows, `UPDATE admin SET own_person_id = ${own};`].join("\n"));
 }
 
 /** UOW-16: sets (or clears, with null) the admin's own record, as a first login would. */
@@ -155,4 +155,39 @@ export function readPersonRow(id: string): StoredRow | undefined {
 /** How many stored spouse links involve this person, deleted or not. */
 export function countSpouseLinksOf(id: string): number {
   return withDatabase((db) => (db.prepare("SELECT count(*) AS n FROM spouse_links WHERE person_a = ? OR person_b = ?").get(id, id) as { n: number }).n);
+}
+
+// ---------------------------------------------------------------------------
+// UOW-17 (test-first, 2026-12-13): photos (1.7). The file lives in R2; this row records it.
+
+export type PhotoRow = { id: string; person_id: string; width: number; height: number; bytes: number };
+
+/** Every photo stored for a person, oldest first. */
+export function readPhotos(personId: string): PhotoRow[] {
+  return withDatabase(
+    (db) =>
+      db
+        .prepare("SELECT id, person_id, width, height, bytes FROM photos WHERE person_id = ? ORDER BY created_at, id")
+        .all(personId) as PhotoRow[],
+  );
+}
+
+/** Photo rows for a person, standing in for photos that are already there (1.7.1: 20 per person). */
+export function seedPhotos(personId: string, howMany: number): void {
+  const rows = Array.from({ length: howMany }, (_, i) =>
+    `INSERT INTO photos (id, person_id, object_key, width, height, bytes, created_at) VALUES ('seed-photo-${i}', ${sqlLiteral(personId)}, 'seed/${i}.jpg', 800, 600, 50000, '2026-12-01T00:0${i % 10}:00.000Z');`,
+  );
+  executeSql(rows.join("\n"));
+}
+
+/** Fills the site's photo storage (1.7.6), by recording one enormous stored photo. */
+export function fillPhotoStorage(personId: string): void {
+  executeSql(
+    `INSERT INTO photos (id, person_id, object_key, width, height, bytes, created_at) VALUES ('storage-hog', ${sqlLiteral(personId)}, 'seed/hog.jpg', 1, 1, 950000000, '2026-12-01T00:00:00.000Z');`,
+  );
+}
+
+/** Clears every photo row, so each test starts with none. */
+export function resetPhotos(): void {
+  executeSql("DELETE FROM photos;");
 }

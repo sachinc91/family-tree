@@ -8,8 +8,11 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.4",
+    "@family-tree/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@xyflow/react": "12.12.1",
+    "browser-image-compression": "2.0.2",
+    "heic2any": "0.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

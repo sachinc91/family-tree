@@ -44,6 +44,7 @@ export default async function globalSetup() {
     [
       "DELETE FROM sessions;",
       "DELETE FROM admin;",
+      "DELETE FROM photos;", // UOW-17: photo rows point at people
       "DELETE FROM spouse_links;", // UOW-07: links point at people, so they go first
       "DELETE FROM people;",
       `INSERT INTO admin (username, password_hash) VALUES ('${ADMIN.username}', '${hash}');`,

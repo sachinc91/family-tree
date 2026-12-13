@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { fetchPerson, NO_DATE, savePerson, type DateBoxes, type FieldError, type PersonFields } from "./api.ts";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { fetchDetails, fetchPerson, NO_DATE, savePerson, type DateBoxes, type FieldError, type PersonFields, type Photo } from "./api.ts";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Logo } from "./Icons.tsx";
 import { DateInput, Messages } from "./FormParts.tsx";
 import { ParentField } from "./ParentField.tsx";
+import { PhotoSection } from "./PhotoSection.tsx";
 import { SpouseList } from "./SpouseList.tsx";
 
 const EMPTY: PersonFields = {
@@ -56,6 +57,12 @@ export function PersonForm({
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<PersonFields | null>(null);
+  // 1.11.3: photos act on their own, so they are kept apart from the fields being edited.
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const reloadPhotos = useCallback(() => {
+    if (id !== null) void fetchDetails(id).then((person) => person && setPhotos(person.photos));
+  }, [id]);
+  useEffect(reloadPhotos, [reloadPhotos]);
 
   useEffect(() => {
     if (id === null) return;
@@ -193,6 +200,8 @@ export function PersonForm({
         <SpouseList value={fields.spouses} onChange={(spouses) => setFields((f) => ({ ...f, spouses }))} messagesFor={messagesFor} />
 
         </section>
+
+        {id !== null && <PhotoSection personId={id} photos={photos} onChanged={reloadPhotos} />}
 
         <div className="sticky bottom-3 z-20 mb-4 flex gap-2 rounded-2xl border border-line bg-surface/95 p-3 shadow-card backdrop-blur">
           <button type="submit" disabled={busy} className="btn btn-primary flex-1 sm:flex-none sm:min-w-32">

@@ -15,6 +15,7 @@ import {
   readDate,
 } from "@family-tree/shared";
 import { admin, people } from "./db/schema.ts";
+import { photosOf } from "./photos.ts";
 import { relativesOf } from "./relatives.ts";
 import { readSpouses, spouseErrors, spousesOf, spouseStatements, type SpouseChoice } from "./spouses.ts";
 import type { AppEnv } from "./env.ts";
@@ -28,7 +29,7 @@ function dateOf(year: number | null, month: number | null, day: number | null): 
 
 const birthOf = (row: PersonRow) => dateOf(row.birthYear, row.birthMonth, row.birthDay);
 
-async function findPerson(db: Db, id: string | null): Promise<PersonRow | undefined> {
+export async function findPerson(db: Db, id: string | null): Promise<PersonRow | undefined> {
   if (!id) return undefined;
   const [row] = await db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).limit(1);
   return row;
@@ -181,7 +182,7 @@ export async function getPerson(c: Context<AppEnv>) {
   const row = await findPerson(db, c.req.param("id")!);
   if (!row) return c.body(null, 404);
   // The full record also lists the labeled relatives (6.6); a save's answer doesn't need them.
-  return c.json({ ...(await toPerson(db, row)), relatives: await relativesOf(db, row) });
+  return c.json({ ...(await toPerson(db, row)), relatives: await relativesOf(db, row), photos: await photosOf(db, row.id) });
 }
 
 type Checked = { fields: PersonFields; parents: ParentsResult; spouses: SpouseChoice[]; storyShortened: boolean };

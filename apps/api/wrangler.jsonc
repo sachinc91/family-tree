@@ -8,6 +8,14 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  // Photos live in Workers KV (Owner, 2026-12-13: R2 asks for a card; "Workers KV is fine").
+  // Vision Doc §9.2 still says R2 and needs that line changed by the owner.
+  "kv_namespaces": [
+    {
+      "binding": "PHOTOS",
+      "id": "dc2975cb4ae149f3a415480ddb2d8301"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
