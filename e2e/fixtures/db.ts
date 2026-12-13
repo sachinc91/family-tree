@@ -198,3 +198,13 @@ export function readProfilePhotoId(personId: string): string | null {
     (db) => (db.prepare("SELECT profile_photo_id AS p FROM people WHERE id = ?").get(personId) as { p: string | null } | undefined)?.p ?? null,
   );
 }
+
+/** UOW-19 (§7.6.4): loads restore SQL into the database, as the owner's wrangler command would. */
+export function runSql(sql: string): void {
+  executeSql(sql);
+}
+
+/** Empties every table, standing in for "an empty database" (§7.6.4). */
+export function emptyDatabase(): void {
+  executeSql("DELETE FROM photos;\nDELETE FROM spouse_links;\nDELETE FROM people;\nDELETE FROM admin;\nDELETE FROM sessions;");
+}

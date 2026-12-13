@@ -1,6 +1,7 @@
 // The one Worker (Vision Doc §9.2): screens are served as static assets by
 // wrangler.jsonc; this app handles /api/*.
 import { Hono } from "hono";
+import { runWeeklyBackup } from "./backup.ts";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
 import { getMe, putMe } from "./me.ts";
@@ -31,4 +32,10 @@ app.get("/api/photos/:id", getPhotoFile);
 app.delete("/api/photos/:id", deletePhoto);
 app.put("/api/people/:id/profile-photo", setProfilePhoto);
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** §7.6.1: the weekly database copy, run by the cron trigger in wrangler.jsonc. */
+  scheduled: async (controller: ScheduledController, env: AppEnv["Bindings"]) => {
+    await runWeeklyBackup(env, new Date(controller.scheduledTime));
+  },
+} satisfies ExportedHandler<AppEnv["Bindings"]>;

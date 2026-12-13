@@ -5,6 +5,8 @@ export type AppEnv = {
     DB: D1Database;
     /** Photo files, keyed by the photos row's object_key (§9.2, as changed by the owner). */
     PHOTOS: KVNamespace;
+    /** The private backup area holding the weekly database copies (§7.6.1). */
+    BACKUPS: KVNamespace;
   };
 };
 

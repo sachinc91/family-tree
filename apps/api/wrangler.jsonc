@@ -14,8 +14,17 @@
     {
       "binding": "PHOTOS",
       "id": "dc2975cb4ae149f3a415480ddb2d8301"
+    },
+    {
+      // The private backup area (§7.6.1), separate from the photos the site serves.
+      "binding": "BACKUPS",
+      "id": "9b18901a14b145b4bd03d4b041533ca0"
     }
   ],
+  // §7.6.1: the weekly copy runs early on Sunday, UTC.
+  "triggers": {
+    "crons": ["0 3 * * 0"]
+  },
   "d1_databases": [
     {
       "binding": "DB",
