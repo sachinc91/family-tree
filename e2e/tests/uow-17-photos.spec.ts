@@ -5,6 +5,7 @@
 // - AC-ft-133 (a HEIC photo taken on an iPhone) needs a real HEIC file; see the note on that test.
 // - The gallery actions in AC-ft-134 and 183–184 belong to UOW-18.
 import { expect, test, type Page } from "@playwright/test";
+import { join } from "node:path";
 import { clearSignInFailures, fillPhotoStorage, readPhotos, resetPeople, seedPhotos } from "../fixtures/db.ts";
 import { openAddPerson, openEdit, save, saveNew, stored } from "../fixtures/person-form.ts";
 import { pickPhotos, shownPhotos, shownSize } from "../fixtures/photos.ts";
@@ -12,6 +13,8 @@ import { signInAsAdmin } from "../fixtures/session.ts";
 import { ARUN, FORM, SEEDED_PERSON as RAVI } from "../fixtures/test-data.ts";
 
 const TEN_MB = 10 * 1024 * 1024;
+/** A photo straight off an iPhone, given by the owner for AC-ft-133 (2026-12-13). */
+const IPHONE_PHOTO = join(import.meta.dirname, "..", "fixtures", "photos", "shelf-christmas-decoration.heic");
 const MESSAGE = {
   tooLarge: (name: string) => `${name} is larger than 10 MB.`, // 1.7.4
   wrongFormat: (name: string) => `${name} isn't a JPG, PNG or HEIC image.`, // 1.7.4
@@ -137,20 +140,29 @@ test.describe("1.7.5 what is stored", () => {
     expect((await file.body()).byteLength).toBe(row!.bytes);
   });
 
-  test("AC-ft-133 (part): a HEIC photo is taken down the decode path, not refused as a format", async ({ page }) => {
-    // A HEIC can't be made in the browser, so this checks that a .heic file isn't turned away
-    // by the format rule and that the decoder is fetched for it (1.7.1). Showing a real iPhone
-    // HEIC end to end needs a sample file; flagged for the owner.
+  test("AC-ft-133: a HEIC photo taken on an iPhone is displayed in Chrome", async ({ page }) => {
+    // A real iPhone HEIC, given by the owner (2026-12-13): e2e/fixtures/photos. Chrome can't
+    // show HEIC itself, so this proves the 1.7.5 pipeline turns it into a JPG that any
+    // supported browser displays (1.7.1).
     await editArun(page);
-    const decoderFetched = page.waitForResponse((r) => r.url().includes("heic2any"), { timeout: 30_000 });
-    await page.evaluate(() => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([new Uint8Array(32)], "iphone.heic", { type: "image/heic" }));
-      const input = document.querySelector<HTMLInputElement>("#photo-picker")!;
-      input.files = transfer.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    expect((await decoderFetched).ok()).toBe(true);
+    const uploaded = page.waitForResponse(
+      (r) => r.request().method() === "POST" && /\/api\/people\/[^/]+\/photos$/.test(new URL(r.url()).pathname),
+      { timeout: 60_000 },
+    );
+    await page.setInputFiles("#photo-picker", IPHONE_PHOTO);
+    expect((await uploaded).status()).toBe(201);
+
+    await expect(shownPhotos(page)).toHaveCount(1);
+    const [row] = readPhotos(ARUN.id);
+    expect(row!.bytes).toBeLessThanOrEqual(500 * 1024); // 1.7.5
+    expect(Math.max(row!.width, row!.height)).toBeLessThanOrEqual(2048);
+    const file = await page.request.get(`/api/photos/${row!.id}`);
+    expect(file.headers()["content-type"]).toBe("image/jpeg");
+
+    // The browser really draws it: a picture it couldn't decode has no natural size.
+    const size = await shownSize(page, 0);
+    expect(size.width).toBe(row!.width);
+    expect(size.height).toBe(row!.height);
   });
 });
 
