@@ -14,7 +14,7 @@ import {
   type PersonFields,
   readDate,
 } from "@family-tree/shared";
-import { people } from "./db/schema.ts";
+import { admin, people } from "./db/schema.ts";
 import { relativesOf } from "./relatives.ts";
 import { readSpouses, spouseErrors, spousesOf, spouseStatements, type SpouseChoice } from "./spouses.ts";
 import type { AppEnv } from "./env.ts";
@@ -306,5 +306,7 @@ export async function deletePerson(c: Context<AppEnv>) {
   const row = await findPerson(db, c.req.param("id")!);
   if (!row) return c.body(null, 404);
   await db.update(people).set({ deletedAt: new Date().toISOString() }).where(eq(people.id, row.id));
+  // 5.5: deleting the own record means the admin is asked for one again.
+  await db.update(admin).set({ ownPersonId: null }).where(eq(admin.ownPersonId, row.id));
   return c.body(null, 204);
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { fetchMe } from "./api.ts";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchMe, setOwnRecord } from "./api.ts";
+import { OwnRecordPrompt } from "./OwnRecordPrompt.tsx";
 import { DetailsScreen } from "./DetailsScreen.tsx";
 import { PersonForm, type SavedNotice } from "./PersonForm.tsx";
 import { useRoute } from "./route.ts";
@@ -20,12 +21,26 @@ const STORY_SHORTENED = "Story was shortened to 2,000 characters.";
  */
 export function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe });
+  const queryClient = useQueryClient();
   const [route, go] = useRoute();
   const [notice, setNotice] = useState<string | null>(null);
   if (!me.data) return null;
   if (!me.data.signedIn) return <SignInScreen />;
 
-  const onSaved = (saved: SavedNotice) => {
+  const own = me.data.ownPersonId;
+  const chooseOwn = async (id: string) => {
+    await setOwnRecord(id);
+    await queryClient.invalidateQueries({ queryKey: ["me"] });
+    go({ screen: "tree", centerId: id });
+  };
+  // 7.1: no own record yet → the prompt, whatever the address. "Create my record" opens the
+  // add form; the person saved there becomes the own record.
+  if (own === null && route.screen !== "add") {
+    return <OwnRecordPrompt treeIsEmpty={me.data.treeIsEmpty} onPick={chooseOwn} onCreate={() => go({ screen: "add" })} />;
+  }
+
+  const onSaved = async (saved: SavedNotice) => {
+    if (own === null) await chooseOwn(saved.id);
     setNotice(saved.storyShortened ? STORY_SHORTENED : null);
     // 6.7.1: after a save the view centers on that person, with one generation around them.
     go({ screen: "tree", centerId: saved.id });
@@ -48,15 +63,19 @@ export function App() {
         onEdit={() => go({ screen: "edit", id })}
         onBack={() => go({ screen: "tree", centerId: id })}
         onOpenRelative={(other) => go({ screen: "details", id: other })}
-        // 6.7.2: after a delete the view goes back to the own record (UOW-16); until then, the home page.
-        onDeleted={() => go({ screen: "tree", centerId: null })}
+        // 6.7.2: after a delete the view goes back to the own record.
+        onDeleted={async () => {
+          // 5.5: deleting the own record brings the prompt back; otherwise 6.7.2.
+          await queryClient.invalidateQueries({ queryKey: ["me"] });
+          go({ screen: "tree", centerId: null });
+        }}
       />
     );
   }
   return (
     <TreeScreen
       notice={notice}
-      centerId={route.centerId}
+      centerId={route.centerId ?? own}
       onAddPerson={() => {
         setNotice(null);
         go({ screen: "add" });

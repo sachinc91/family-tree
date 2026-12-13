@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
+import { getMe, putMe } from "./me.ts";
 import { addPerson, deletePerson, editPerson, getPerson } from "./people.ts";
 import { getAround, searchPeople } from "./tree.ts";
 
@@ -15,8 +16,8 @@ app.use("/api/*", requireSession);
 app.post("/api/session", signIn);
 app.delete("/api/session", signOut);
 
-// §11 GET /api/me. The own record arrives with UOW-16; until then there is none.
-app.get("/api/me", (c) => c.json({ ownPersonId: null }));
+app.get("/api/me", getMe);
+app.put("/api/me", putMe);
 
 app.get("/api/people", searchPeople);
 app.get("/api/people/:id", getPerson);

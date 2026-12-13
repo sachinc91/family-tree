@@ -48,6 +48,7 @@ export default async function globalSetup() {
       "DELETE FROM people;",
       `INSERT INTO admin (username, password_hash) VALUES ('${ADMIN.username}', '${hash}');`,
       `INSERT INTO people (id, full_name, gender) VALUES ('${SEEDED_PERSON.id}', '${SEEDED_PERSON.fullName}', '${SEEDED_PERSON.gender}');`,
+      `UPDATE admin SET own_person_id = '${SEEDED_PERSON.id}';`,
     ].join("\n"),
   );
   wrangler("d1", "execute", "DB", "--local", "--persist-to", STATE_DIR, "--file", seedFile);

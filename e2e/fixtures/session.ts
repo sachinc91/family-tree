@@ -20,6 +20,13 @@ export async function signIn(page: Page, username: string, password: string): Pr
  * into the form each time. (The sign-in tests use signIn() above, through the screen.)
  */
 export async function signInAsAdmin(page: Page): Promise<void> {
+  await signInAsAdminWithoutScreen(page);
+  await page.goto("/");
+  await expect(page.getByTestId(TREE_SCREEN_TESTID)).toBeVisible();
+}
+
+/** The same quick sign-in, without waiting for any screen (UOW-16: the own-record prompt shows first). */
+export async function signInAsAdminWithoutScreen(page: Page): Promise<void> {
   await page.goto("/");
   const status = await page.evaluate(async ({ username, password }) => {
     const response = await fetch("/api/session", {
@@ -30,6 +37,4 @@ export async function signInAsAdmin(page: Page): Promise<void> {
     return response.status;
   }, ADMIN);
   expect(status).toBe(204);
-  await page.goto("/");
-  await expect(page.getByTestId(TREE_SCREEN_TESTID)).toBeVisible();
 }

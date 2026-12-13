@@ -5,6 +5,7 @@ import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core"
 export const admin = sqliteTable("admin", {
   username: text("username").notNull(),
   passwordHash: text("password_hash").notNull(),
+  ownPersonId: text("own_person_id"),
 });
 
 export const people = sqliteTable("people", {

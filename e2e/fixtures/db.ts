@@ -115,7 +115,19 @@ export function resetPeople(people: readonly SeedPerson[]): void {
     (p) => `INSERT INTO people (id, full_name, gender) VALUES (${sqlLiteral(p.id)}, ${sqlLiteral(p.fullName)}, ${sqlLiteral(p.gender)});`,
   );
   // Spouse links (UOW-07) point at people, so they go first.
-  executeSql(["DELETE FROM spouse_links;", "DELETE FROM people;", ...rows].join("\n"));
+  // Own record (UOW-16): by default the first person, so a test opens on the tree as before.
+  const own = people[0] ? sqlLiteral(people[0].id) : "NULL";
+  executeSql(["DELETE FROM spouse_links;", "DELETE FROM people;", ...rows, `UPDATE admin SET own_person_id = ${own};`].join("\n"));
+}
+
+/** UOW-16: sets (or clears, with null) the admin's own record, as a first login would. */
+export function setOwnPersonId(id: string | null): void {
+  executeSql(`UPDATE admin SET own_person_id = ${id === null ? "NULL" : sqlLiteral(id)};`);
+}
+
+/** The own record as stored. */
+export function readOwnPersonId(): string | null {
+  return withDatabase((db) => (db.prepare("SELECT own_person_id AS o FROM admin").get() as { o: string | null }).o);
 }
 
 /** How many people are stored, to check "nothing is saved" on Add. */

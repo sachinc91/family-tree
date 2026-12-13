@@ -1,14 +1,24 @@
 // Calls to the API (Vision Doc §11). Same origin, so the session cookie goes along by itself.
 
-export type Me = { signedIn: false } | { signedIn: true; ownPersonId: string | null };
+export type Me = { signedIn: false } | { signedIn: true; ownPersonId: string | null; treeIsEmpty: boolean };
 
 /** GET /api/me: 200 means signed in, 401 means not (9.1). */
 export async function fetchMe(): Promise<Me> {
   const response = await fetch("/api/me");
   if (response.status === 401) return { signedIn: false };
   if (!response.ok) throw new Error(`GET /api/me failed with ${response.status}`);
-  const body = (await response.json()) as { ownPersonId: string | null };
-  return { signedIn: true, ownPersonId: body.ownPersonId };
+  const body = (await response.json()) as { ownPersonId: string | null; treeIsEmpty: boolean };
+  return { signedIn: true, ownPersonId: body.ownPersonId, treeIsEmpty: body.treeIsEmpty };
+}
+
+/** PUT /api/me (7.1): makes this person the admin's own record. */
+export async function setOwnRecord(personId: string): Promise<void> {
+  const response = await fetch("/api/me", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ personId }),
+  });
+  if (!response.ok) throw new Error(`PUT /api/me failed with ${response.status}`);
 }
 
 export type SignInResult = { ok: true } | { ok: false; message: string | null };
