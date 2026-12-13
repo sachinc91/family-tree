@@ -1,0 +1,26 @@
+.github/workflows/ci.yml
+  s_61f8ac60c440ba::t_7d9b7004d48593 19-21
+e2e/playwright.config.ts
+  s_61f8ac60c440ba::t_28af20c97b10a9 1-8,11-19,21-62,69-79
+  s_61f8ac60c440ba::t_8fd1d1bfdad993 20
+apps/api/src/auth.ts
+  s_61f8ac60c440ba::t_594f4fad441990 20,26-34,133,143
+e2e/tests/uow-20-journey.spec.ts
+  s_61f8ac60c440ba::t_8fd1d1bfdad993 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d278b5c06a66997e0a22e1af5139298873779e5",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-opus-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
