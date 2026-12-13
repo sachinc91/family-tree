@@ -107,7 +107,7 @@ function clean(value: unknown): string | null {
  * Checks a submitted person against every field rule at once and returns every broken
  * rule together (2.10), or the cleaned values to save. Nothing is saved on any error (1.1.5).
  */
-export function checkPersonFields(input: Record<string, unknown>): CheckResult {
+export function checkPersonFields(input: Record<string, unknown>, today?: PartialDate): CheckResult {
   const errors: FieldError[] = [];
   const values = Object.fromEntries(
     (Object.keys(TEXT_FIELDS) as TextField[]).map((field) => [field, clean(input[field])]),
@@ -145,6 +145,22 @@ export function checkPersonFields(input: Record<string, unknown>): CheckResult {
   const sentDeathDate = status === "DECEASED" ? readDate(input.deathDate) : null;
   if (sentDeathDate === undefined) errors.push({ field: "deathDate", message: dateMessage("Death date") });
 
+  // 2.9.1, 2.9.4.1: death on or after birth (the same day is allowed); when either is
+  // year-only, they can't be in the same year.
+  if (birthDate && sentDeathDate) {
+    const yearOnly = birthDate.month === null || sentDeathDate.month === null;
+    if (sentDeathDate.year < birthDate.year || (!yearOnly && compareDays(sentDeathDate, birthDate) < 0)) {
+      errors.push({ field: "deathDate", message: PERSON_MESSAGES.deathBeforeBirth });
+    } else if (yearOnly && sentDeathDate.year === birthDate.year) {
+      errors.push({ field: "deathDate", message: PERSON_MESSAGES.sameYearBirthDeath });
+    }
+  }
+  // 2.9.3, 2.9.5: no date after today, the admin's device date.
+  if (today) {
+    if (birthDate && isFuture(birthDate, today)) errors.push({ field: "birthDate", message: PERSON_MESSAGES.futureDate("Birth") });
+    if (sentDeathDate && isFuture(sentDeathDate, today)) errors.push({ field: "deathDate", message: PERSON_MESSAGES.futureDate("Death") });
+  }
+
   // 1.8.2: a story over 2,000 characters is cut, not refused.
   const fullStory = clean(input.story);
   const storyShortened = fullStory !== null && fullStory.length > STORY_MAX;
@@ -180,6 +196,11 @@ export const SPOUSE_STATUSES = ["CURRENT", "DIVORCED", "WIDOWED"] as const; // 2
 export type SpouseStatus = (typeof SPOUSE_STATUSES)[number];
 
 const dayKey = (d: PartialDate) => d.year * 10000 + (d.month ?? 0) * 100 + (d.day ?? 0);
+
+/** Compares two full dates by day: negative when a is earlier. */
+function compareDays(a: PartialDate, b: PartialDate): number {
+  return dayKey(a) - dayKey(b);
+}
 
 /** 2.9.3, 2.9.5: is this date after today (the admin's device date)? A year-only date by its year. */
 export function isFuture(date: PartialDate | null, today: PartialDate): boolean {

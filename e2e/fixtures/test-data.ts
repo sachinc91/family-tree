@@ -101,4 +101,6 @@ export const PERSON_MESSAGES = {
   alreadySpouse: (fullName: string, other: string) => `${fullName} is already ${other}'s spouse.`, // 2.7.6
   marriageWithinLifetimes: "Marriage date must be within both spouses' lifetimes.", // 2.9.2
   futureDate: (which: "Birth" | "Death" | "Marriage") => `${which} date can't be in the future.`, // 2.9.3
+  deathBeforeBirth: "Death date can't be before the birth date.", // 2.9.1
+  sameYearBirthDeath: "Birth and death can't be in the same year when only the year is known.", // 2.9.4.1
 } as const;

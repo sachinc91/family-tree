@@ -207,7 +207,8 @@ function todayOf(input: Record<string, unknown>): PartialDate {
 
 /** Every rule for one save, checked together (1.1.5, 2.10). */
 async function checkSave(db: Db, personId: string | null, input: Record<string, unknown>): Promise<Checked | FieldError[]> {
-  const checked = checkPersonFields(input);
+  const today = todayOf(input);
+  const checked = checkPersonFields(input, today);
   const parents = await readParents(db, input);
   const spouses = await readSpouses(db, input);
   const errors = [...(checked.ok ? [] : checked.errors), ...parents.errors, ...spouses.errors];
@@ -229,7 +230,7 @@ async function checkSave(db: Db, personId: string | null, input: Record<string, 
           mother: link(parents.mother),
         },
         spouses.spouses,
-        todayOf(input),
+        today,
       )),
     );
   }
