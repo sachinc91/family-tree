@@ -48,6 +48,8 @@ export function App() {
         onEdit={() => go({ screen: "edit", id })}
         onBack={() => go({ screen: "tree", centerId: id })}
         onOpenRelative={(other) => go({ screen: "details", id: other })}
+        // 6.7.2: after a delete the view goes back to the own record (UOW-16); until then, the home page.
+        onDeleted={() => go({ screen: "tree", centerId: null })}
       />
     );
   }

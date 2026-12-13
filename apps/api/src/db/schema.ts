@@ -26,6 +26,8 @@ export const people = sqliteTable("people", {
   fatherId: text("father_id"),
   motherId: text("mother_id"),
   version: integer("version").notNull().default(1),
+  /** 5.2.2: when the person was deleted; null while they are in the tree. */
+  deletedAt: text("deleted_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

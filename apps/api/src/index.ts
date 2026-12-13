@@ -3,7 +3,7 @@
 import { Hono } from "hono";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
-import { addPerson, editPerson, getPerson } from "./people.ts";
+import { addPerson, deletePerson, editPerson, getPerson } from "./people.ts";
 import { getAround, searchPeople } from "./tree.ts";
 
 const app = new Hono<AppEnv>();
@@ -22,6 +22,7 @@ app.get("/api/people", searchPeople);
 app.get("/api/people/:id", getPerson);
 app.post("/api/people", addPerson);
 app.put("/api/people/:id", editPerson);
+app.delete("/api/people/:id", deletePerson);
 app.get("/api/people/:id/around", getAround);
 
 export default app;

@@ -180,6 +180,12 @@ function todayParam(): string {
 /** One relative on the full record, with the label they have to this person (6.6). */
 export type Relative = { label: string; id: string; fullName: string };
 
+/** DELETE /api/people/{id} (5): the person is hidden everywhere; nothing restores them (5.2). */
+export async function deletePerson(id: string): Promise<void> {
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) throw new Error(`DELETE /api/people/${id} failed with ${response.status}`);
+}
+
 /** GET /api/people/{id} as the full record shows it (6.5, 6.6). */
 export type PersonDetails = {
   id: string;

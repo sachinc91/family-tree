@@ -1,7 +1,7 @@
 // Spouse links (Vision Doc 2.6–2.6.4, 2.7.3, 2.7.5, 2.7.6, 2.9.2, 2.9.3, 2.9.4.3, 2.9.4.4, 3.5).
 // A save sends the person's full spouse list (§11 PersonInput.spouses): links in the list are
 // added or updated, and links left out are removed (3.5). Each link is shared by the couple.
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/d1";
 import {
   checkPersonFields,
@@ -73,7 +73,7 @@ export async function readSpouses(db: Db, input: Record<string, unknown>): Promi
         partner = { id: crypto.randomUUID(), fullName, gender, birthDate, deathDate: null, fatherId: null, motherId: null, create: checked.value };
       }
     } else if (typeof who.id === "string") {
-      const [row] = await db.select().from(people).where(eq(people.id, who.id)).limit(1);
+      const [row] = await db.select().from(people).where(and(eq(people.id, who.id), isNull(people.deletedAt))).limit(1);
       if (row) partner = partnerOf(row);
       else errors.push({ field, message: PERSON_MESSAGES.personGone });
     } else {
@@ -217,7 +217,7 @@ export async function spousesOf(db: Db, personId: string) {
   const result = [];
   for (const link of links) {
     const otherId = link.personA === personId ? link.personB : link.personA;
-    const [other] = await db.select({ id: people.id, fullName: people.fullName }).from(people).where(and(eq(people.id, otherId))).limit(1);
+    const [other] = await db.select({ id: people.id, fullName: people.fullName }).from(people).where(and(eq(people.id, otherId), isNull(people.deletedAt))).limit(1);
     if (!other) continue;
     result.push({
       person: other,

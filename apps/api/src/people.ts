@@ -1,6 +1,6 @@
 // §11 people endpoints covered so far: search, read one, add, edit (Vision Doc 1–4, 8.2).
 // Spouses are in spouses.ts; photos arrive with later units.
-import { and, asc, eq, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
@@ -30,7 +30,7 @@ const birthOf = (row: PersonRow) => dateOf(row.birthYear, row.birthMonth, row.bi
 
 async function findPerson(db: Db, id: string | null): Promise<PersonRow | undefined> {
   if (!id) return undefined;
-  const [row] = await db.select().from(people).where(eq(people.id, id)).limit(1);
+  const [row] = await db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).limit(1);
   return row;
 }
 
@@ -166,7 +166,7 @@ async function lineageErrors(
     const children = await db
       .select()
       .from(people)
-      .where(or(eq(people.fatherId, personId), eq(people.motherId, personId)));
+      .where(and(isNull(people.deletedAt), or(eq(people.fatherId, personId), eq(people.motherId, personId))));
     const problems = new Set(children.map((child) => parentBirthProblem(birthDate, birthOf(child))).filter((p) => p !== null));
     for (const problem of problems) errors.push({ field: "birthDate", message: birthMessage(problem) });
   }
@@ -294,4 +294,17 @@ export async function editPerson(c: Context<AppEnv>) {
   await runInOrder(db, [...newParentInserts(db, result.parents, now), update, ...spouseWrites.creates, ...spouseWrites.links]);
   const row = (await findPerson(db, id))!;
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }));
+}
+
+/**
+ * DELETE /api/people/{id} (5): the person is hidden, not erased. Their record and every link
+ * stay in the database (5.2.2) but no screen, search or picker shows them again (5.3), and
+ * the relatives worked out through them disappear from views (5.4). Nothing restores them.
+ */
+export async function deletePerson(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const row = await findPerson(db, c.req.param("id")!);
+  if (!row) return c.body(null, 404);
+  await db.update(people).set({ deletedAt: new Date().toISOString() }).where(eq(people.id, row.id));
+  return c.body(null, 204);
 }

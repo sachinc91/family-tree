@@ -1,7 +1,7 @@
 // §11 GET /api/people/{id}/around: a person and one generation around them, for the tree
 // (6.1, 6.3). Siblings, children and the rest are worked out on read, never stored (2.2–2.4);
 // an unknown parent leaves that side empty, with no placeholder person (2.5).
-import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 import { nodeLine, type PartialDate, type SpouseStatus } from "@family-tree/shared";
@@ -59,7 +59,7 @@ export async function getAround(c: Context<AppEnv>) {
   const id = c.req.param("id")!;
   const today = todayFromQuery(c.req.query("today"));
 
-  const [center] = await db.select().from(people).where(eq(people.id, id)).limit(1);
+  const [center] = await db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).limit(1);
   if (!center) return c.body(null, 404);
 
   const couples = await db
@@ -67,12 +67,20 @@ export async function getAround(c: Context<AppEnv>) {
     .from(spouseLinks)
     .where(or(eq(spouseLinks.personA, id), eq(spouseLinks.personB, id)));
   const spouseIds = couples.map((l) => (l.personA === id ? l.personB : l.personA));
-  const parentIds = [center.fatherId, center.motherId].filter((p): p is string => p !== null);
+  // A deleted parent counts as unknown (5.4), so nothing is worked out through them (2.5).
+  const knownParents = await db
+    .select({ id: people.id })
+    .from(people)
+    .where(and(inArray(people.id, [center.fatherId ?? "", center.motherId ?? ""]), isNull(people.deletedAt)));
+  const known = new Set(knownParents.map((p) => p.id));
+  const fatherId = center.fatherId && known.has(center.fatherId) ? center.fatherId : null;
+  const motherId = center.motherId && known.has(center.motherId) ? center.motherId : null;
+  const parentIds = [fatherId, motherId].filter((p): p is string => p !== null);
 
   // Siblings share at least one known parent (2.2, 2.5); children list this person as a parent (2.4).
   const sharesParent = [
-    center.fatherId ? eq(people.fatherId, center.fatherId) : undefined,
-    center.motherId ? eq(people.motherId, center.motherId) : undefined,
+    fatherId ? eq(people.fatherId, fatherId) : undefined,
+    motherId ? eq(people.motherId, motherId) : undefined,
   ].filter((w) => w !== undefined);
   const directIds = [...parentIds, ...spouseIds];
   const related = or(
@@ -81,7 +89,7 @@ export async function getAround(c: Context<AppEnv>) {
     eq(people.motherId, id),
     ...sharesParent,
   );
-  const rows = [center, ...(await db.select().from(people).where(and(ne(people.id, id), related)))];
+  const rows = [center, ...(await db.select().from(people).where(and(ne(people.id, id), isNull(people.deletedAt), related)))];
 
   // Every relationship among the people on screen is drawn (6.3.3 joins them in UOW-11).
   const onScreen = new Set(rows.map((r) => r.id));
@@ -112,7 +120,7 @@ export async function searchPeople(c: Context<AppEnv>) {
   const rows = await drizzle(c.env.DB)
     .select()
     .from(people)
-    .where(sql`instr(lower(${people.fullName}), ${text}) > 0`)
+    .where(and(isNull(people.deletedAt), sql`instr(lower(${people.fullName}), ${text}) > 0`))
     .orderBy(asc(sql`lower(${people.fullName})`), asc(people.fullName));
   return c.json(rows.map((r) => summaryOf(r, today)));
 }

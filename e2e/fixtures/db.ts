@@ -122,3 +122,25 @@ export function resetPeople(people: readonly SeedPerson[]): void {
 export function countPeople(): number {
   return withDatabase((db) => (db.prepare("SELECT count(*) AS n FROM people").get() as { n: number }).n);
 }
+
+// ---------------------------------------------------------------------------
+// UOW-15 (test-first, 2026-12-13): "a tester with database access" (AC-ft-83).
+// Contract: a deleted person keeps their row and links; people.deleted_at is set (5.2.2).
+
+export type StoredRow = {
+  id: string;
+  full_name: string;
+  father_id: string | null;
+  mother_id: string | null;
+  deleted_at: string | null;
+};
+
+/** One person's row exactly as stored, deleted or not. */
+export function readPersonRow(id: string): StoredRow | undefined {
+  return withDatabase((db) => db.prepare("SELECT id, full_name, father_id, mother_id, deleted_at FROM people WHERE id = ?").get(id) as StoredRow | undefined);
+}
+
+/** How many stored spouse links involve this person, deleted or not. */
+export function countSpouseLinksOf(id: string): number {
+  return withDatabase((db) => (db.prepare("SELECT count(*) AS n FROM spouse_links WHERE person_a = ? OR person_b = ?").get(id, id) as { n: number }).n);
+}

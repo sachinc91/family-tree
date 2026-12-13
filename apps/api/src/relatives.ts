@@ -1,7 +1,7 @@
 // The labeled relatives on a person's full record (Vision Doc 6.6), worked out on read from
 // the stored links: nothing here is stored (2.2–2.4). A relative who is unknown (2.5) or
 // deleted (5.4, from UOW-15) isn't listed (6.6.4).
-import { and, eq, ne, or } from "drizzle-orm";
+import { and, eq, isNull, ne, or } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/d1";
 import type { PartialDate } from "@family-tree/shared";
 import { people, spouseLinks } from "./db/schema.ts";
@@ -38,7 +38,7 @@ const STATUS_WORD = { CURRENT: "current", DIVORCED: "divorced", WIDOWED: "widowe
 /** Everyone listed on the person's record, in the 6.6.5 order, each with their 6.6.1–6.6.3 label. */
 export async function relativesOf(db: Db, person: PersonRow): Promise<Relative[]> {
   const one = async (id: string | null) =>
-    id ? (await db.select().from(people).where(eq(people.id, id)).limit(1))[0] : undefined;
+    id ? (await db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).limit(1))[0] : undefined;
   const entry = (label: string, row: PersonRow | undefined): Relative[] =>
     row ? [{ label, id: row.id, fullName: row.fullName }] : [];
 
@@ -65,11 +65,11 @@ export async function relativesOf(db: Db, person: PersonRow): Promise<Relative[]
 
   // Siblings share at least one known parent (2.2); children list this person as a parent (2.4).
   const sharesAParent = [
-    person.fatherId ? eq(people.fatherId, person.fatherId) : undefined,
-    person.motherId ? eq(people.motherId, person.motherId) : undefined,
+    father ? eq(people.fatherId, father.id) : undefined, // a deleted parent is unknown (5.4)
+    mother ? eq(people.motherId, mother.id) : undefined,
   ].filter((w) => w !== undefined);
-  const siblingRows = sharesAParent.length === 0 ? [] : await db.select().from(people).where(and(ne(people.id, person.id), or(...sharesAParent)));
-  const childRows = await db.select().from(people).where(or(eq(people.fatherId, person.id), eq(people.motherId, person.id)));
+  const siblingRows = sharesAParent.length === 0 ? [] : await db.select().from(people).where(and(ne(people.id, person.id), isNull(people.deletedAt), or(...sharesAParent)));
+  const childRows = await db.select().from(people).where(and(isNull(people.deletedAt), or(eq(people.fatherId, person.id), eq(people.motherId, person.id))));
   const withDate = (row: PersonRow) => ({ row, date: dateOf(row.birthYear, row.birthMonth, row.birthDay), fullName: row.fullName });
   const siblings = siblingRows.map(withDate).sort(byDate);
   const children = childRows.map(withDate).sort(byDate);

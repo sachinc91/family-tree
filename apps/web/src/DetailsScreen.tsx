@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchDetails, formatDate, type PersonDetails } from "./api.ts";
+import { useState } from "react";
+import { deletePerson, fetchDetails, formatDate, type PersonDetails } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
+import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { IconArrowLeft } from "./Icons.tsx";
 
 /** A web link is made clickable only when it really is http or https (1.5.3, 1.9). */
@@ -24,16 +26,19 @@ function fieldsOf(person: PersonDetails): { label: string; value: string; link?:
 
 /**
  * The person's full record, opened by "View details" (6.4): every filled field (6.5) and the
- * labeled relatives (6.6), in the order 6.6.5 gives. Photos arrive with UOW-17/18 and Delete
- * with UOW-15. Every value is shown as plain text (1.9); the map link opens in a new tab.
+ * labeled relatives (6.6), in the order 6.6.5 gives, and Edit and Delete (5.2.1). Photos arrive
+ * with UOW-17/18. Every value is shown as plain text (1.9); the map link opens in a new tab.
  */
 export function DetailsScreen(props: {
   id: string;
   onEdit: () => void;
   onBack: () => void;
   onOpenRelative: (id: string) => void;
+  onDeleted: () => void;
 }) {
-  const { id, onEdit, onBack, onOpenRelative } = props;
+  const { id, onEdit, onBack, onOpenRelative, onDeleted } = props;
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
   const found = useQuery({ queryKey: ["details", id], queryFn: () => fetchDetails(id) });
   if (found.data === undefined) return null;
   const person = found.data;
@@ -53,9 +58,14 @@ export function DetailsScreen(props: {
         <section className="card flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
           <Avatar gender={person.gender} size="h-20 w-20" />
           <h1 className="flex-1 text-2xl font-semibold break-words">{person.fullName}</h1>
-          <button type="button" onClick={onEdit} className="btn btn-primary">
-            Edit
-          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={onEdit} className="btn btn-primary">
+              Edit
+            </button>
+            <button type="button" onClick={() => setConfirming(true)} className="btn btn-danger">
+              Delete
+            </button>
+          </div>
         </section>
 
         <section className="card">
@@ -101,6 +111,20 @@ export function DetailsScreen(props: {
           </section>
         )}
       </div>
+      {confirming && (
+        <ConfirmDialog
+          // 5.2.1, exactly as written
+          message={`Delete ${person.fullName}? This can't be undone. ${person.fullName} and all of their family links will be removed from the tree.`}
+          confirmLabel="Delete"
+          busy={busy}
+          onCancel={() => setConfirming(false)}
+          onConfirm={async () => {
+            setBusy(true);
+            await deletePerson(id);
+            onDeleted();
+          }}
+        />
+      )}
     </main>
   );
 }
