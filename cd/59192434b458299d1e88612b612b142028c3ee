@@ -1,0 +1,22 @@
+e2e/fixtures/session.ts
+  s_61f8ac60c440ba::t_7460f552aed206 16-21,23-31,33
+  s_61f8ac60c440ba::t_62fc61da1c0feb 32
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_018c8f79767b9b 3-5,8-12,14-42,51,56,58,74,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cd59192434b458299d1e88612b612b142028c3ee",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
