@@ -1,0 +1,38 @@
+apps/web/src/TreeCanvas.tsx
+  s_61f8ac60c440ba::t_fb3602f0ded062 159,161,164
+  s_61f8ac60c440ba::t_be036c8d141991 60,63-65,68
+  s_61f8ac60c440ba::t_9a1800840e91e3 126
+  s_61f8ac60c440ba::t_c66bc16d62c141 23-24,45
+  s_61f8ac60c440ba::t_c3fbb1b10ac8c7 176-187
+  s_61f8ac60c440ba::t_f74a6d75805d8a 82-91
+  s_61f8ac60c440ba::t_8967075070f3c0 1,16
+apps/web/src/TreeScreen.tsx
+  s_61f8ac60c440ba::t_773db8af920235 1-3,5
+  s_61f8ac60c440ba::t_69749357086ccd 30-61,87-90
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_5ae4085608064e 174-178
+e2e/tests/uow-11-expand-collapse.spec.ts
+  s_61f8ac60c440ba::t_c107bb8b9ef4e7 1-249
+apps/web/src/treeView.ts
+  s_61f8ac60c440ba::t_e6add729ac0476 1-14,18-63
+  s_61f8ac60c440ba::t_023a09bdf4f279 15-17
+apps/api/src/tree.ts
+  s_61f8ac60c440ba::t_055c0cf80699a2 46
+  s_61f8ac60c440ba::t_44de88cc71b452 15-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5237688f37cc44fd588be405571078b139cf2a8f",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
