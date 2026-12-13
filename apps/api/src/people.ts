@@ -1,26 +1,48 @@
-// §11 people endpoints covered so far: read one, add, edit (Vision Doc 1, 4).
-// Parents, spouses, dates, story and photos arrive with later units.
-import { eq, sql } from "drizzle-orm";
+// §11 people endpoints covered so far: search, read one, add, edit (Vision Doc 1–4, 8.2).
+// Spouses and photos arrive with later units.
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
-import { checkPersonFields, type PartialDate, type PersonFields } from "@family-tree/shared";
+import {
+  checkPersonFields,
+  PERSON_MESSAGES,
+  parentBirthProblem,
+  type FieldError,
+  type Gender,
+  type PartialDate,
+  type PersonFields,
+} from "@family-tree/shared";
 import { people } from "./db/schema.ts";
 import type { AppEnv } from "./env.ts";
 
+type Db = ReturnType<typeof drizzle>;
 type PersonRow = typeof people.$inferSelect;
 
 function dateOf(year: number | null, month: number | null, day: number | null): PartialDate | null {
   return year === null ? null : { year, month, day };
 }
 
+const birthOf = (row: PersonRow) => dateOf(row.birthYear, row.birthMonth, row.birthDay);
+
+async function findPerson(db: Db, id: string | null): Promise<PersonRow | undefined> {
+  if (!id) return undefined;
+  const [row] = await db.select().from(people).where(eq(people.id, id)).limit(1);
+  return row;
+}
+
 /** §11 Person, limited to the fields built so far. */
-function toPerson(row: PersonRow, extra: { storyShortened?: boolean } = {}) {
+async function toPerson(db: Db, row: PersonRow, extra: { storyShortened?: boolean } = {}) {
+  const link = async (id: string | null) => {
+    const parent = await findPerson(db, id);
+    return parent ? { id: parent.id, fullName: parent.fullName } : null;
+  };
   return {
     id: row.id,
     version: row.version,
     fullName: row.fullName,
     gender: row.gender,
-    birthDate: dateOf(row.birthYear, row.birthMonth, row.birthDay),
+    birthDate: birthOf(row),
     status: row.status,
     deathDate: dateOf(row.deathYear, row.deathMonth, row.deathDay),
     contactNumber: row.contactNumber,
@@ -28,6 +50,8 @@ function toPerson(row: PersonRow, extra: { storyShortened?: boolean } = {}) {
     homeAddress: row.homeAddress,
     mapLink: row.mapLink,
     story: row.story,
+    father: await link(row.fatherId),
+    mother: await link(row.motherId),
     ...extra,
   };
 }
@@ -54,43 +78,188 @@ async function readBody(c: Context<AppEnv>): Promise<Record<string, unknown>> {
   }
 }
 
-export async function getPerson(c: Context<AppEnv>) {
-  const [row] = await drizzle(c.env.DB).select().from(people).where(eq(people.id, c.req.param("id")!)).limit(1);
-  if (!row) return c.body(null, 404);
-  return c.json(toPerson(row));
+// ---------------------------------------------------------------------------
+// Parents (2.1, 2.7.1, 2.7.4, 2.8, 2.9.4.2, 3.1, 3.3, 3.5)
+
+type ParentRole = "father" | "mother";
+
+/** A parent as the rules see them: an existing person, or one to create with this save (1.11.2). */
+type Parent = { id: string; fullName: string; gender: Gender; birthDate: PartialDate | null; create?: PersonFields };
+
+type ParentsResult = { father: Parent | null; mother: Parent | null; errors: FieldError[] };
+
+/**
+ * Reads §11 PersonInput father / mother: `{id}` (an existing person), `{new: {fullName, gender}}`
+ * (created only if the whole save succeeds), or null (unknown).
+ */
+async function readParents(db: Db, input: Record<string, unknown>): Promise<ParentsResult> {
+  const errors: FieldError[] = [];
+  const read = async (role: ParentRole): Promise<Parent | null> => {
+    const value = input[role] as Record<string, unknown> | null | undefined;
+    if (!value || typeof value !== "object") return null;
+    if (value.new && typeof value.new === "object") {
+      const checked = checkPersonFields(value.new as Record<string, unknown>);
+      if (!checked.ok) {
+        for (const e of checked.errors) errors.push({ field: role, message: e.message });
+        return null;
+      }
+      const { fullName, gender } = checked.value;
+      return { id: crypto.randomUUID(), fullName, gender, birthDate: null, create: checked.value };
+    }
+    const existing = typeof value.id === "string" ? await findPerson(db, value.id) : undefined;
+    if (!existing) {
+      errors.push({ field: role, message: PERSON_MESSAGES.personGone });
+      return null;
+    }
+    return { id: existing.id, fullName: existing.fullName, gender: existing.gender, birthDate: birthOf(existing) };
+  };
+  return { father: await read("father"), mother: await read("mother"), errors };
 }
 
-/** POST /api/people: 201 Person, or 422 with every broken rule and nothing created (1.1.5, 2.10). */
+/** Is `candidate` this person or one of their descendants? (2.7.1, by a recursive query.) */
+async function isSelfOrDescendant(db: Db, personId: string, candidateId: string): Promise<boolean> {
+  if (personId === candidateId) return true;
+  const result = await db.all<{ id: string }>(sql`
+    WITH RECURSIVE descendants(id) AS (
+      SELECT id FROM people WHERE father_id = ${personId} OR mother_id = ${personId}
+      UNION
+      SELECT p.id FROM people p JOIN descendants d ON p.father_id = d.id OR p.mother_id = d.id
+    )
+    SELECT id FROM descendants WHERE id = ${candidateId} LIMIT 1`);
+  return result.length > 0;
+}
+
+function birthMessage(problem: "bornBefore" | "earlierYear"): string {
+  return problem === "bornBefore" ? PERSON_MESSAGES.parentBornBefore : PERSON_MESSAGES.parentEarlierYear;
+}
+
+/** Every lineage rule for one save; all broken rules come back together (2.10). */
+async function lineageErrors(
+  db: Db,
+  personId: string | null,
+  fullName: string,
+  birthDate: PartialDate | null,
+  parents: ParentsResult,
+): Promise<FieldError[]> {
+  const errors: FieldError[] = [];
+  for (const role of ["father", "mother"] as const) {
+    const parent = parents[role];
+    if (!parent) continue;
+    // 2.7.4: a father is Male and a mother is Female.
+    if (role === "father" && parent.gender !== "MALE") errors.push({ field: role, message: PERSON_MESSAGES.fatherMale });
+    if (role === "mother" && parent.gender !== "FEMALE") errors.push({ field: role, message: PERSON_MESSAGES.motherFemale });
+    // 2.7.1: no one can become their own ancestor (only possible for someone already saved).
+    if (personId && !parent.create && (await isSelfOrDescendant(db, personId, parent.id))) {
+      errors.push({ field: role, message: PERSON_MESSAGES.ownAncestor(fullName) });
+    }
+    // 2.8, 2.9.4.2: the parent is born before the child.
+    const problem = parentBirthProblem(parent.birthDate, birthDate);
+    if (problem) errors.push({ field: role, message: birthMessage(problem) });
+  }
+
+  // 2.8, 2.9.4.2 the other way round: a changed birth date must still be before every child's.
+  if (personId && birthDate) {
+    const children = await db
+      .select()
+      .from(people)
+      .where(or(eq(people.fatherId, personId), eq(people.motherId, personId)));
+    const problems = new Set(children.map((child) => parentBirthProblem(birthDate, birthOf(child))).filter((p) => p !== null));
+    for (const problem of problems) errors.push({ field: "birthDate", message: birthMessage(problem) });
+  }
+  return errors;
+}
+
+// ---------------------------------------------------------------------------
+// Endpoints
+
+/** GET /api/people?search= (8.2): any part of the full name, ignoring case and outer spaces, A–Z. */
+export async function searchPeople(c: Context<AppEnv>) {
+  const text = (c.req.query("search") ?? "").trim().toLowerCase();
+  if (text === "") return c.json([]);
+  const rows = await drizzle(c.env.DB)
+    .select({ id: people.id, fullName: people.fullName, gender: people.gender })
+    .from(people)
+    .where(sql`instr(lower(${people.fullName}), ${text}) > 0`)
+    .orderBy(asc(sql`lower(${people.fullName})`), asc(people.fullName));
+  // §11 PersonSummary; nodeLine and profilePhotoId arrive with UOW-10 / UOW-14 / UOW-18.
+  return c.json(rows);
+}
+
+export async function getPerson(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const row = await findPerson(db, c.req.param("id")!);
+  if (!row) return c.body(null, 404);
+  return c.json(await toPerson(db, row));
+}
+
+type Checked = { fields: PersonFields; parents: ParentsResult; storyShortened: boolean };
+
+/** Every rule for one save, checked together (1.1.5, 2.10). */
+async function checkSave(db: Db, personId: string | null, input: Record<string, unknown>): Promise<Checked | FieldError[]> {
+  const checked = checkPersonFields(input);
+  const parents = await readParents(db, input);
+  const errors = [...(checked.ok ? [] : checked.errors), ...parents.errors];
+  if (checked.ok) {
+    errors.push(...(await lineageErrors(db, personId, checked.value.fullName, checked.value.birthDate, parents)));
+  }
+  if (!checked.ok || errors.length > 0) return errors;
+  return { fields: checked.value, parents, storyShortened: checked.storyShortened };
+}
+
+/** New parents created with this save (1.11.2): written in the same batch as the person. */
+function newParentInserts(db: Db, parents: ParentsResult, now: string) {
+  return [parents.father, parents.mother]
+    .filter((p): p is Parent & { create: PersonFields } => Boolean(p?.create))
+    .map((p) => db.insert(people).values({ id: p.id, ...toColumns(p.create), createdAt: now, updatedAt: now }));
+}
+
+/** One D1 batch: all of it is written, or none of it (1.1.5). New parents go first, since the person points at them. */
+async function runInOrder(db: Db, statements: BatchItem<"sqlite">[]) {
+  const [first, ...rest] = statements;
+  await db.batch([first!, ...rest]);
+}
+
+const parentColumns = (parents: ParentsResult) => ({
+  fatherId: parents.father?.id ?? null,
+  motherId: parents.mother?.id ?? null,
+});
+
+/** POST /api/people: 201 Person, or 422 with every broken rule and nothing created (1.1.5, 1.11.2). */
 export async function addPerson(c: Context<AppEnv>) {
-  const checked = checkPersonFields(await readBody(c));
-  if (!checked.ok) return c.json({ errors: checked.errors }, 422);
+  const db = drizzle(c.env.DB);
+  const result = await checkSave(db, null, await readBody(c));
+  if (Array.isArray(result)) return c.json({ errors: result }, 422);
 
   const now = new Date().toISOString();
-  const [row] = await drizzle(c.env.DB)
+  const id = crypto.randomUUID();
+  const insert = db
     .insert(people)
-    .values({ id: crypto.randomUUID(), ...toColumns(checked.value), createdAt: now, updatedAt: now })
-    .returning();
+    .values({ id, ...toColumns(result.fields), ...parentColumns(result.parents), createdAt: now, updatedAt: now });
+  await runInOrder(db, [...newParentInserts(db, result.parents, now), insert]);
+  const row = (await findPerson(db, id))!;
   // 1.8.2: storyShortened is true right after a save that cut the story (§11 Person).
-  return c.json(toPerson(row!, { storyShortened: checked.storyShortened }), 201);
+  return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }), 201);
 }
 
 /**
  * PUT /api/people/{id}: 200 Person, 404, or 422 with nothing saved (1.1.5).
+ * Replacing or removing a parent needs no confirmation (3.3, 3.5): the new value is saved.
  * `version` is accepted but not yet compared; the concurrent-edit check (4.2, 409) is UOW-09.
  */
 export async function editPerson(c: Context<AppEnv>) {
   const db = drizzle(c.env.DB);
   const id = c.req.param("id")!;
-  const [existing] = await db.select({ id: people.id }).from(people).where(eq(people.id, id)).limit(1);
-  if (!existing) return c.body(null, 404);
+  if (!(await findPerson(db, id))) return c.body(null, 404);
 
-  const checked = checkPersonFields(await readBody(c));
-  if (!checked.ok) return c.json({ errors: checked.errors }, 422);
+  const result = await checkSave(db, id, await readBody(c));
+  if (Array.isArray(result)) return c.json({ errors: result }, 422);
 
-  const [row] = await db
+  const now = new Date().toISOString();
+  const update = db
     .update(people)
-    .set({ ...toColumns(checked.value), version: sql`${people.version} + 1`, updatedAt: new Date().toISOString() })
-    .where(eq(people.id, id))
-    .returning();
-  return c.json(toPerson(row!, { storyShortened: checked.storyShortened }));
+    .set({ ...toColumns(result.fields), ...parentColumns(result.parents), version: sql`${people.version} + 1`, updatedAt: now })
+    .where(and(eq(people.id, id)));
+  await runInOrder(db, [...newParentInserts(db, result.parents, now), update]);
+  const row = (await findPerson(db, id))!;
+  return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }));
 }

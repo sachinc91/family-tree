@@ -37,7 +37,16 @@ export async function signOut(): Promise<void> {
 /** A date as typed in the three boxes (§8.3). All empty means unknown. */
 export type DateBoxes = { day: string; month: string; year: string };
 
-/** The person fields built so far (§11 Person / PersonInput, UOW-04 and UOW-05), as the form holds them. */
+/**
+ * A father or mother on the form (§11 PersonInput): an existing person, a new person to
+ * create with the save (3.1, 1.11.2), or unknown (null).
+ */
+export type ParentChoice =
+  | { kind: "existing"; id: string; fullName: string }
+  | { kind: "new"; fullName: string; gender: "MALE" | "FEMALE" | null }
+  | null;
+
+/** The person fields built so far (§11 Person / PersonInput, UOW-04 to UOW-06), as the form holds them. */
 export type PersonFields = {
   fullName: string;
   gender: "MALE" | "FEMALE" | null;
@@ -49,6 +58,8 @@ export type PersonFields = {
   homeAddress: string;
   mapLink: string;
   story: string;
+  father: ParentChoice;
+  mother: ParentChoice;
 };
 
 export const NO_DATE: DateBoxes = { day: "", month: "", year: "" };
@@ -93,7 +104,31 @@ export async function fetchPerson(id: string): Promise<PersonFields | null> {
     homeAddress: text("homeAddress"),
     mapLink: text("mapLink"),
     story: text("story"),
+    father: toChoice(body.father),
+    mother: toChoice(body.mother),
   };
+}
+
+function toChoice(link: unknown): ParentChoice {
+  if (!link || typeof link !== "object") return null;
+  const { id, fullName } = link as { id: string; fullName: string };
+  return { kind: "existing", id, fullName };
+}
+
+function fromChoice(choice: ParentChoice): unknown {
+  if (!choice) return null;
+  if (choice.kind === "existing") return { id: choice.id };
+  return { new: { fullName: choice.fullName, gender: choice.gender } };
+}
+
+/** §11 PersonSummary, as far as it's built (UOW-06). */
+export type PersonSummary = { id: string; fullName: string; gender: "MALE" | "FEMALE" };
+
+/** GET /api/people?search= (8.2). */
+export async function searchPeople(text: string): Promise<PersonSummary[]> {
+  const response = await fetch(`/api/people?search=${encodeURIComponent(text)}`);
+  if (!response.ok) throw new Error(`Search failed with ${response.status}`);
+  return (await response.json()) as PersonSummary[];
 }
 
 /** POST /api/people (no id) or PUT /api/people/{id}. A 422 carries every broken rule (2.10). */
@@ -102,6 +137,8 @@ export async function savePerson(id: string | null, fields: PersonFields): Promi
     ...fields,
     birthDate: fromBoxes(fields.birthDate),
     deathDate: fields.status === "DECEASED" ? fromBoxes(fields.deathDate) : null,
+    father: fromChoice(fields.father),
+    mother: fromChoice(fields.mother),
   };
   const response = await fetch(id ? `/api/people/${encodeURIComponent(id)}` : "/api/people", {
     method: id ? "PUT" : "POST",

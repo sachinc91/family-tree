@@ -159,3 +159,19 @@ export function checkPersonFields(input: Record<string, unknown>): CheckResult {
     storyShortened,
   };
 }
+
+/**
+ * 2.8 and 2.9.4.2: is this parent's birth date possible for this child's?
+ * - either date unknown: nothing to check
+ * - either date year-only: the parent's year must be earlier ("earlierYear" when the same year)
+ * - both full: the parent must be born before the child, not on the same day ("bornBefore")
+ */
+export function parentBirthProblem(parent: PartialDate | null, child: PartialDate | null): "bornBefore" | "earlierYear" | null {
+  if (!parent || !child) return null;
+  if (parent.month === null || child.month === null) {
+    if (parent.year > child.year) return "bornBefore";
+    return parent.year === child.year ? "earlierYear" : null;
+  }
+  const key = (d: PartialDate) => d.year * 10000 + d.month! * 100 + d.day!;
+  return key(parent) >= key(child) ? "bornBefore" : null;
+}

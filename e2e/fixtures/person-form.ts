@@ -19,6 +19,8 @@ export type StoredPerson = {
   mapLink: string | null;
   story: string | null;
   storyShortened?: boolean;
+  father: { id: string; fullName: string } | null;
+  mother: { id: string; fullName: string } | null;
 };
 
 /** Any alert() from typed markup would open a dialog; record them so a test can fail on one. */
@@ -92,4 +94,34 @@ export async function updateThroughApi(page: Page, id: string, changes: Partial<
   const current = await stored(page, id);
   const response = await page.request.put(`/api/people/${id}`, { data: { ...current, ...changes } });
   expect(response.status(), await response.text()).toBe(200);
+}
+
+/** Create a person through the API (the "Given" of an AC); returns their id. */
+export async function createThroughApi(
+  page: Page,
+  person: { fullName: string; gender: "MALE" | "FEMALE" } & Record<string, unknown>,
+): Promise<string> {
+  const response = await page.request.post("/api/people", { data: person });
+  expect(response.status(), await response.text()).toBe(201);
+  return ((await response.json()) as { id: string }).id;
+}
+
+/** The Father or Mother part of the form (§8.1). */
+export function parentField(page: Page, which: string) {
+  return page.getByRole("group", { name: which, exact: true });
+}
+
+/** Pick an existing person as father or mother through the picker (3.1, 3.7). */
+export async function pickParent(page: Page, which: string, fullName: string) {
+  const field = parentField(page, which);
+  await field.getByLabel(FORM.pickerSearch).fill(fullName);
+  await field.getByRole("button", { name: fullName, exact: true }).click();
+  await expect(field.getByText(fullName, { exact: true })).toBeVisible();
+}
+
+/** Full-name search through the API (§11 GET /api/people?search=), as "found by search". */
+export async function searchNames(page: Page, text: string): Promise<string[]> {
+  const response = await page.request.get(`/api/people?search=${encodeURIComponent(text)}`);
+  expect(response.status()).toBe(200);
+  return ((await response.json()) as { fullName: string }[]).map((p) => p.fullName);
 }

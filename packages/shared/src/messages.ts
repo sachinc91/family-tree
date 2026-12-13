@@ -12,4 +12,11 @@ export const PERSON_MESSAGES = {
   noGender: "Choose a gender.",
   contactFormat: "Enter a contact number using digits, spaces and + - ( ) only.",
   mapLinkFormat: "Enter a valid web link starting with http:// or https://.",
+  ownAncestor: (fullName: string) => `This would make ${fullName} their own ancestor.`, // 2.7.1
+  fatherMale: "A father must be Male.", // 2.7.4
+  motherFemale: "A mother must be Female.", // 2.7.4
+  parentBornBefore: "A parent must be born before their child.", // 2.8
+  parentEarlierYear: "A parent must be born in an earlier year than their child when only the year is known.", // 2.9.4.2
+  /** UNCONFIRMED (not in the Vision Doc): a picked person who no longer exists. */
+  personGone: "That person no longer exists. Pick someone else.",
 } as const;

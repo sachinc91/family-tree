@@ -23,6 +23,8 @@ export const people = sqliteTable("people", {
   deathMonth: integer("death_month"),
   deathDay: integer("death_day"),
   story: text("story"),
+  fatherId: text("father_id"),
+  motherId: text("mother_id"),
   version: integer("version").notNull().default(1),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),

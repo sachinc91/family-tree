@@ -30,6 +30,9 @@ export const TREE_SCREEN_TESTID = "tree-screen";
 /** UOW-04: a second seeded person, "Arun" in the ACs (AC-ft-29–31, 75, 123–129). */
 export const ARUN = { id: "seed-arun", fullName: "Arun Mehta", gender: "MALE" } as const;
 
+/** UOW-06: a seeded woman, "Sita" in the ACs (AC-ft-33, 49, 72). */
+export const SITA = { id: "seed-sita", fullName: "Sita Mehta", gender: "FEMALE" } as const;
+
 /** The Add / Edit person form (§8.1) and its §4 messages (1.1.1, 1.1.3, 1.1.4, 1.5.3). */
 export const FORM = {
   addPersonButton: "Add person",
@@ -51,6 +54,14 @@ export const FORM = {
   alive: "Alive",
   deceased: "Deceased",
   story: "Story",
+  // UOW-06 (§8.1, 3.1): Father and Mother each pick an existing person or create a new one.
+  father: "Father",
+  mother: "Mother",
+  pickerSearch: "Search for a person",
+  createNewPerson: "Create a new person",
+  newPersonFullName: "New person's full name",
+  newPersonGender: "New person's gender",
+  removeLink: "Remove",
   save: "Save",
   cancel: "Cancel",
   /** Edit opens from "View details" (§8.1, UOW-12); until then the tests use its address. */
@@ -67,4 +78,9 @@ export const PERSON_MESSAGES = {
   contactFormat: "Enter a contact number using digits, spaces and + - ( ) only.",
   mapLinkFormat: "Enter a valid web link starting with http:// or https://.",
   storyShortened: "Story was shortened to 2,000 characters.", // 1.8.2
+  ownAncestor: (fullName: string) => `This would make ${fullName} their own ancestor.`, // 2.7.1
+  fatherMale: "A father must be Male.", // 2.7.4
+  motherFemale: "A mother must be Female.", // 2.7.4
+  parentBornBefore: "A parent must be born before their child.", // 2.8
+  parentEarlierYear: "A parent must be born in an earlier year than their child when only the year is known.", // 2.9.4.2
 } as const;

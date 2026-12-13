@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { fetchPerson, NO_DATE, savePerson, type DateBoxes, type FieldError, type PersonFields } from "./api.ts";
+import { ParentField } from "./ParentField.tsx";
 
 const EMPTY: PersonFields = {
   fullName: "",
@@ -12,6 +13,8 @@ const EMPTY: PersonFields = {
   homeAddress: "",
   mapLink: "",
   story: "",
+  father: null,
+  mother: null,
 };
 
 type TextFieldName = "fullName" | "contactNumber" | "alternateContactNumber" | "homeAddress" | "mapLink" | "story";
@@ -21,8 +24,8 @@ export type SavedNotice = { storyShortened: boolean };
 /**
  * The Add / Edit person form (§8.1), with the fields built so far, in §8.1 order:
  * Full name*, Gender* (Male / Female), Birth date, Alive / Deceased, Death date,
- * Contact number, Alternate contact number, Home address, Map location link, Story;
- * then "Save" and "Cancel". Relatives and photos arrive with later units.
+ * Contact number, Alternate contact number, Home address, Map location link, Story,
+ * Father, Mother; then "Save" and "Cancel". Spouses and photos arrive with later units.
  *
  * Death date shows only while the status is Deceased (1.6.2, §8.1). Switching to Alive
  * empties it, so it can't be saved (1.6.2: cleared automatically).
@@ -143,6 +146,9 @@ export function PersonForm({
           messages={messagesFor("story")}
           hint={`${fields.story.length.toLocaleString("en-US")} / 2,000`}
         />
+
+        <ParentField label="Father" value={fields.father} onChange={(father) => setFields((f) => ({ ...f, father }))} messages={messagesFor("father")} />
+        <ParentField label="Mother" value={fields.mother} onChange={(mother) => setFields((f) => ({ ...f, mother }))} messages={messagesFor("mother")} />
 
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className="min-h-11 rounded border px-3">

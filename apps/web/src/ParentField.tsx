@@ -1,0 +1,142 @@
+import { useEffect, useState } from "react";
+import { searchPeople, type ParentChoice, type PersonSummary } from "./api.ts";
+
+/**
+ * The Father or Mother part of the Add / Edit form (§8.1, 3.1).
+ *
+ * What shows, and when:
+ * - a parent is set (existing, 3.1): their name and "Remove" (3.3, 3.5: no confirmation)
+ * - a new parent is being created (3.1): their full name and gender boxes, and "Remove"
+ * - no parent (unknown, 2.1): a search box (3.7, following 8.2) and "Create a new person".
+ *   Results show only once something is typed; "No people found." when nothing matches (8.2).
+ *   Picking a result sets the parent; the rules (2.7–2.9) are checked when the form is saved.
+ * Each §4 message for this parent shows under it (§8.1).
+ *
+ * UOW-14 adds the 6.2 line and the photo or avatar to each result (3.7).
+ */
+export function ParentField(props: {
+  label: "Father" | "Mother";
+  value: ParentChoice;
+  onChange: (value: ParentChoice) => void;
+  messages: string[];
+}) {
+  const { label, value, onChange, messages } = props;
+  const id = label.toLowerCase();
+  return (
+    <fieldset>
+      <legend>{label}</legend>
+      <div className="mt-1 flex flex-col gap-2">
+        {value?.kind === "existing" && (
+          <div className="flex items-center gap-2">
+            <span>{value.fullName}</span>
+            <RemoveButton onClick={() => onChange(null)} />
+          </div>
+        )}
+        {value?.kind === "new" && <NewPerson id={id} value={value} onChange={onChange} />}
+        {value === null && <Picker onPick={(p) => onChange({ kind: "existing", id: p.id, fullName: p.fullName })} onCreate={() => onChange({ kind: "new", fullName: "", gender: null })} />}
+      </div>
+      {messages.length > 0 && (
+        <div className="text-red-700">
+          {messages.map((m) => (
+            <p key={m}>{m}</p>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function RemoveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="min-h-11 rounded border px-3">
+      Remove
+    </button>
+  );
+}
+
+function NewPerson(props: {
+  id: string;
+  value: Extract<ParentChoice, { kind: "new" }>;
+  onChange: (value: ParentChoice) => void;
+}) {
+  const { id, value, onChange } = props;
+  return (
+    <div className="flex flex-col gap-2 rounded border p-2">
+      <label className="flex flex-col gap-1">
+        <span>New person's full name</span>
+        <input
+          value={value.fullName}
+          onChange={(e) => onChange({ ...value, fullName: e.target.value })}
+          className="min-h-11 rounded border px-3"
+        />
+      </label>
+      <div>
+        <span id={`${id}-new-gender`}>New person's gender</span>
+        <div role="radiogroup" aria-labelledby={`${id}-new-gender`} className="mt-1 flex gap-4">
+          {(["MALE", "FEMALE"] as const).map((gender) => (
+            <label key={gender} className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                name={`${id}-new-gender`}
+                checked={value.gender === gender}
+                onChange={() => onChange({ ...value, gender })}
+              />
+              {gender === "MALE" ? "Male" : "Female"}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div>
+        <RemoveButton onClick={() => onChange(null)} />
+      </div>
+    </div>
+  );
+}
+
+function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) => void; onCreate: () => void }) {
+  const [text, setText] = useState("");
+  const [results, setResults] = useState<PersonSummary[] | null>(null);
+
+  useEffect(() => {
+    if (text.trim() === "") {
+      setResults(null);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      searchPeople(text).then((found) => {
+        if (current) setResults(found);
+      });
+    }, 150);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [text]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1">
+        <span>Search for a person</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} className="min-h-11 rounded border px-3" />
+      </label>
+      {results !== null && results.length === 0 && <p>No people found.</p>}
+      {results !== null && results.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {results.map((person) => (
+            <li key={person.id}>
+              <button type="button" onClick={() => onPick(person)} className="min-h-11 w-full rounded border px-3 text-left">
+                {person.fullName}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div>
+        <button type="button" onClick={onCreate} className="min-h-11 rounded border px-3">
+          Create a new person
+        </button>
+      </div>
+    </div>
+  );
+}
