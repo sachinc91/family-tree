@@ -57,6 +57,7 @@ async function toPerson(db: Db, row: PersonRow, extra: { storyShortened?: boolea
     father: await link(row.fatherId),
     mother: await link(row.motherId),
     spouses: await spousesOf(db, row.id),
+    profilePhotoId: row.profilePhotoId ?? null, // 1.7.2, shown on the node and the record
     ...extra,
   };
 }

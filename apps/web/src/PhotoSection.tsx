@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { PHOTO_MESSAGES } from "@family-tree/shared";
-import { uploadPhoto, type Photo } from "./api.ts";
+import { deletePhoto, setProfilePhoto, uploadPhoto, type Photo } from "./api.ts";
+import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { MAX_PHOTOS, compressForUpload, rejectionFor } from "./photoFiles.ts";
 
 /**
@@ -8,7 +9,8 @@ import { MAX_PHOTOS, compressForUpload, rejectionFor } from "./photoFiles.ts";
  * pressing Save, and Cancel doesn't undo it (1.11.3). A file over a limit or in the wrong
  * format is refused with its 1.7.4 message, and the rest of the record still saves (1.7.4).
  */
-export function PhotoSection({ personId, photos, onChanged }: { personId: string; photos: Photo[]; onChanged: () => void }) {
+export function PhotoSection(props: { personId: string; photos: Photo[]; profilePhotoId: string | null; onChanged: () => void }) {
+  const { personId, photos, profilePhotoId, onChanged } = props;
   const [messages, setMessages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -74,29 +76,98 @@ export function PhotoSection({ personId, photos, onChanged }: { personId: string
           </div>
         )}
       </div>
-      <PhotoGallery photos={photos} />
+      <PhotoGallery personId={personId} photos={photos} profilePhotoId={profilePhotoId} onChanged={onChanged} />
     </section>
   );
 }
 
-/** The thumbnails (8.4). "Make profile photo" and "Delete" arrive with UOW-18. */
-export function PhotoGallery({ photos }: { photos: Photo[] }) {
+/**
+ * The photo gallery (8.4): thumbnails, each with "Make profile photo" and "Delete". Delete
+ * asks first with the 1.7.7 message, and Cancel deletes nothing. The photo marked as the
+ * profile photo is labeled "Profile" and shows on the person's node (1.7.2).
+ */
+export function PhotoGallery({
+  personId,
+  photos,
+  profilePhotoId,
+  onChanged,
+}: {
+  personId: string;
+  photos: Photo[];
+  profilePhotoId: string | null;
+  onChanged: () => void;
+}) {
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   if (photos.length === 0) return <p className="text-ink-2">No photos yet.</p>;
+
+  async function act(work: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      setBusy(false);
+      setDeleting(null);
+      onChanged();
+    }
+  }
+
   return (
-    <ul aria-label="Photos" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      {photos.map((photo, index) => (
-        <li key={photo.id} className="overflow-hidden rounded-xl border border-line bg-surface-2">
-          <img
-            src={`/api/photos/${photo.id}`}
-            alt={`Photo ${index + 1}`}
-            data-testid="photo"
-            data-photo-id={photo.id}
-            width={photo.width}
-            height={photo.height}
-            className="aspect-square w-full object-cover"
-          />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul aria-label="Photos" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {photos.map((photo, index) => {
+          const isProfile = photo.id === profilePhotoId;
+          return (
+            <li key={photo.id} className="overflow-hidden rounded-xl border border-line bg-surface-2">
+              <img
+                src={`/api/photos/${photo.id}`}
+                alt={`Photo ${index + 1}`}
+                data-testid="photo"
+                data-photo-id={photo.id}
+                width={photo.width}
+                height={photo.height}
+                className="aspect-square w-full object-cover"
+              />
+              <div className="flex flex-col gap-1 p-2">
+                {isProfile ? (
+                  <span data-testid="profile-mark" className="chip justify-center">
+                    Profile
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Make photo ${index + 1} the profile photo`}
+                    disabled={busy}
+                    onClick={() => void act(() => setProfilePhoto(personId, photo.id))}
+                    className="btn btn-small justify-center"
+                  >
+                    Make profile photo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Delete photo ${index + 1}`}
+                  disabled={busy}
+                  onClick={() => setDeleting(photo.id)}
+                  className="btn btn-small btn-danger justify-center"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {deleting !== null && (
+        <ConfirmDialog
+          // 1.7.7, exactly as written
+          message={PHOTO_MESSAGES.confirmDelete}
+          confirmLabel="Delete"
+          busy={busy}
+          onConfirm={() => void act(() => deletePhoto(deleting))}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+    </>
   );
 }

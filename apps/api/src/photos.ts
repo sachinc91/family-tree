@@ -1,11 +1,11 @@
 // Photos (Vision Doc 1.7): the browser compresses to a JPG before upload (1.7.5); the server
 // stores exactly that file and serves it only to a signed-in session (§7.1). The file lives in
 // Workers KV (Owner, 2026-12-13: R2 needs a card; §9.2 still says R2 and needs their change).
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 import { PHOTO_MESSAGES } from "@family-tree/shared";
-import { photos } from "./db/schema.ts";
+import { people, photos } from "./db/schema.ts";
 import type { AppEnv, Db } from "./env.ts";
 import { findPerson } from "./people.ts";
 
@@ -106,4 +106,38 @@ export function jpegSize(bytes: Uint8Array): { width: number; height: number } |
     else at += 2 + view.getUint16(at + 2);
   }
   return null;
+}
+
+/**
+ * PUT /api/people/{id}/profile-photo {photoId} (§11): marks one of the person's photos as the
+ * profile photo, or clears it with null (1.7.2, 1.7.3). A photo of someone else is refused.
+ */
+export async function setProfilePhoto(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const person = await findPerson(db, c.req.param("id")!);
+  if (!person) return c.body(null, 404);
+  const body = (await c.req.json().catch(() => null)) as { photoId?: unknown } | null;
+  const photoId = typeof body?.photoId === "string" ? body.photoId : null;
+  if (photoId !== null) {
+    const [photo] = await db.select({ id: photos.id }).from(photos).where(and(eq(photos.id, photoId), eq(photos.personId, person.id)));
+    if (!photo) return c.json({ errors: [{ field: "photo", message: PHOTO_MESSAGES.photoGone }] }, 422);
+  }
+  await db.update(people).set({ profilePhotoId: photoId }).where(eq(people.id, person.id));
+  return c.body(null, 200);
+}
+
+/**
+ * DELETE /api/photos/{id} (§11): the photo is gone for good (1.7.7). If it was the profile
+ * photo, the person's node goes back to the gender avatar (1.7.3).
+ */
+export async function deletePhoto(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const [row] = await db.select().from(photos).where(eq(photos.id, c.req.param("id")!));
+  if (!row) return c.body(null, 404);
+  await c.env.PHOTOS.delete(row.objectKey);
+  await db.batch([
+    db.delete(photos).where(eq(photos.id, row.id)),
+    db.update(people).set({ profilePhotoId: null }).where(eq(people.profilePhotoId, row.id)),
+  ]);
+  return c.body(null, 204);
 }

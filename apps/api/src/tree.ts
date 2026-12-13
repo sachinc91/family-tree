@@ -11,7 +11,7 @@ import { todayOf } from "./people.ts";
 
 type PersonRow = typeof people.$inferSelect;
 
-/** §11 PersonSummary. Photos arrive with UOW-17/18, so profilePhotoId is always null for now. */
+/** §11 PersonSummary: what a node (6.2) and a search result (8.2) show. */
 export type PersonSummary = {
   id: string;
   fullName: string;
@@ -42,7 +42,7 @@ export function summaryOf(row: PersonRow, today: PartialDate): PersonSummary {
       },
       today,
     ),
-    profilePhotoId: null,
+    profilePhotoId: row.profilePhotoId ?? null,
     birthDate: dateOf(row.birthYear, row.birthMonth, row.birthDay),
   };
 }

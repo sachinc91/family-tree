@@ -39,6 +39,7 @@ export const people = sqliteTable("people", {
   version: integer("version").notNull().default(1),
   /** 5.2.2: when the person was deleted; null while they are in the tree. */
   deletedAt: text("deleted_at"),
+  profilePhotoId: text("profile_photo_id"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

@@ -191,6 +191,22 @@ function todayParam(): string {
 /** One relative on the full record, with the label they have to this person (6.6). */
 export type Relative = { label: string; id: string; fullName: string };
 
+/** PUT /api/people/{id}/profile-photo (1.7.2): marks a photo, or clears it with null (1.7.3). */
+export async function setProfilePhoto(personId: string, photoId: string | null): Promise<void> {
+  const response = await fetch(`/api/people/${encodeURIComponent(personId)}/profile-photo`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ photoId }),
+  });
+  if (!response.ok) throw new Error(`PUT profile-photo failed with ${response.status}`);
+}
+
+/** DELETE /api/photos/{id} (1.7.7): the photo is gone for good. */
+export async function deletePhoto(photoId: string): Promise<void> {
+  const response = await fetch(`/api/photos/${encodeURIComponent(photoId)}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) throw new Error(`DELETE /api/photos failed with ${response.status}`);
+}
+
 /** DELETE /api/people/{id} (5): the person is hidden everywhere; nothing restores them (5.2). */
 export async function deletePerson(id: string): Promise<void> {
   const response = await fetch(`/api/people/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -212,6 +228,7 @@ export type PersonDetails = {
   story: string;
   relatives: Relative[];
   photos: Photo[];
+  profilePhotoId: string | null;
 };
 
 /** A stored photo (1.7.5): always a JPG, at most 2,048 px and 500 KB. */

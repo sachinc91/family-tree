@@ -142,7 +142,7 @@ export function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) =
             <li key={person.id}>
               {/* 3.7: the name, the 6.2 line and the avatar, so people with the same name can be told apart */}
               <button type="button" onClick={() => onPick(person)} className="btn w-full justify-start gap-3 text-left">
-                <Avatar gender={person.gender} size="h-8 w-8" decorative />
+                <Avatar gender={person.gender} size="h-8 w-8" decorative profilePhotoId={person.profilePhotoId} />
                 <span className="min-w-0 flex-1 break-words">{person.fullName}</span>
                 <span data-testid="picker-line" className="chip">
                   {person.nodeLine}

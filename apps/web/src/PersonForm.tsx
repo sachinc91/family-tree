@@ -59,8 +59,14 @@ export function PersonForm({
   const [conflict, setConflict] = useState<PersonFields | null>(null);
   // 1.11.3: photos act on their own, so they are kept apart from the fields being edited.
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [profilePhotoId, setProfilePhotoId] = useState<string | null>(null);
   const reloadPhotos = useCallback(() => {
-    if (id !== null) void fetchDetails(id).then((person) => person && setPhotos(person.photos));
+    if (id === null) return;
+    void fetchDetails(id).then((person) => {
+      if (!person) return;
+      setPhotos(person.photos);
+      setProfilePhotoId(person.profilePhotoId);
+    });
   }, [id]);
   useEffect(reloadPhotos, [reloadPhotos]);
 
@@ -201,7 +207,9 @@ export function PersonForm({
 
         </section>
 
-        {id !== null && <PhotoSection personId={id} photos={photos} onChanged={reloadPhotos} />}
+        {id !== null && (
+          <PhotoSection personId={id} photos={photos} profilePhotoId={profilePhotoId} onChanged={reloadPhotos} />
+        )}
 
         <div className="sticky bottom-3 z-20 mb-4 flex gap-2 rounded-2xl border border-line bg-surface/95 p-3 shadow-card backdrop-blur">
           <button type="submit" disabled={busy} className="btn btn-primary flex-1 sm:flex-none sm:min-w-32">

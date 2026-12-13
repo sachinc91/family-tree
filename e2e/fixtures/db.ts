@@ -191,3 +191,10 @@ export function fillPhotoStorage(personId: string): void {
 export function resetPhotos(): void {
   executeSql("DELETE FROM photos;");
 }
+
+/** UOW-18: which photo is marked as a person's profile photo (1.7.2), as stored. */
+export function readProfilePhotoId(personId: string): string | null {
+  return withDatabase(
+    (db) => (db.prepare("SELECT profile_photo_id AS p FROM people WHERE id = ?").get(personId) as { p: string | null } | undefined)?.p ?? null,
+  );
+}

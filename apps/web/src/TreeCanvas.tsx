@@ -53,7 +53,7 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       {/* The coloured edge is a cue only; the gender is also shown by the avatar. */}
       <div className={`h-1.5 w-full ${female ? "bg-female" : "bg-male"}`} />
       <div className="mt-1.5">
-        <Avatar gender={person.gender} size="h-14 w-14" />
+        <Avatar gender={person.gender} size="h-14 w-14" profilePhotoId={person.profilePhotoId} />
       </div>
       <span className="px-3 leading-tight font-semibold break-words">{person.fullName}</span>
       <span data-testid="node-line" className="chip">

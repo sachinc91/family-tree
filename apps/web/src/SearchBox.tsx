@@ -47,7 +47,7 @@ export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
                     }}
                     className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-2"
                   >
-                    <Avatar gender={p.gender} size="h-9 w-9" />
+                    <Avatar gender={p.gender} size="h-9 w-9" profilePhotoId={p.profilePhotoId} />
                     <span data-testid="result-name" className="min-w-0 flex-1 break-words font-medium">
                       {p.fullName}
                     </span>

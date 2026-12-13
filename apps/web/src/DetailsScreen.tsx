@@ -57,7 +57,7 @@ export function DetailsScreen(props: {
         </div>
 
         <section className="card flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
-          <Avatar gender={person.gender} size="h-20 w-20" />
+          <Avatar gender={person.gender} size="h-20 w-20" profilePhotoId={person.profilePhotoId} />
           <h1 className="flex-1 text-2xl font-semibold break-words">{person.fullName}</h1>
           <div className="flex gap-2">
             <button type="button" onClick={onEdit} className="btn btn-primary">
@@ -92,7 +92,12 @@ export function DetailsScreen(props: {
         {person.photos.length > 0 && (
           <section className="card">
             <h2 className="card-title">Photos</h2>
-            <PhotoGallery photos={person.photos} />
+            <PhotoGallery
+              personId={person.id}
+              photos={person.photos}
+              profilePhotoId={person.profilePhotoId}
+              onChanged={() => void found.refetch()}
+            />
           </section>
         )}
 
