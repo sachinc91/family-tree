@@ -23,7 +23,8 @@
   ],
   // §7.6.1: the weekly copy runs early on Sunday, UTC.
   "triggers": {
-    "crons": ["0 3 * * 0"]
+    // Cloudflare refuses 0 for Sunday in the day field (API error 10100), so it is named.
+    "crons": ["0 3 * * SUN"]
   },
   "d1_databases": [
     {
