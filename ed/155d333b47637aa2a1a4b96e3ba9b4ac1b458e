@@ -1,0 +1,43 @@
+apps/api/src/people.ts
+  s_61f8ac60c440ba::t_5de2ea044e1cf8 17
+  s_61f8ac60c440ba::t_8f524c7b5caeee 309-310
+apps/api/src/me.ts
+  s_61f8ac60c440ba::t_8f524c7b5caeee 1-36
+e2e/fixtures/global-setup.ts
+  s_61f8ac60c440ba::t_895d1e6b8909c1 51
+e2e/fixtures/session.ts
+  s_61f8ac60c440ba::t_5c40698862f73f 23-29
+apps/api/migrations/0008_own_record.sql
+  s_61f8ac60c440ba::t_8f524c7b5caeee 1
+e2e/tests/uow-16-own-record.spec.ts
+  s_61f8ac60c440ba::t_0e31f0de3bfa7c 39
+  s_61f8ac60c440ba::t_5c40698862f73f 1-38,40-152
+apps/api/src/index.ts
+  s_61f8ac60c440ba::t_8f524c7b5caeee 6,19-20
+apps/api/src/db/schema.ts
+  s_61f8ac60c440ba::t_8f524c7b5caeee 8
+e2e/fixtures/db.ts
+  s_61f8ac60c440ba::t_895d1e6b8909c1 118-130
+apps/web/src/OwnRecordPrompt.tsx
+  s_61f8ac60c440ba::t_10cc6e2c6d1358 1-31
+apps/web/src/api.ts
+  s_61f8ac60c440ba::t_10cc6e2c6d1358 3,10-21
+apps/web/src/App.tsx
+  s_61f8ac60c440ba::t_10cc6e2c6d1358 2-4,24,30-43,66-71,78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed155d333b47637aa2a1a4b96e3ba9b4ac1b458e",
+  "prompts": {},
+  "sessions": {
+    "s_61f8ac60c440ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1b006c0-9a17-4b1c-8117-2b717ef5caeb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "schinchwade <schinchwade@mediaocean.com>"
+    }
+  }
+}
