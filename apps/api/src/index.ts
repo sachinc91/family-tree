@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
 import { addPerson, editPerson, getPerson, searchPeople } from "./people.ts";
+import { getAround } from "./tree.ts";
 
 const app = new Hono<AppEnv>();
 
@@ -21,5 +22,6 @@ app.get("/api/people", searchPeople);
 app.get("/api/people/:id", getPerson);
 app.post("/api/people", addPerson);
 app.put("/api/people/:id", editPerson);
+app.get("/api/people/:id/around", getAround);
 
 export default app;

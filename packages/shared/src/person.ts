@@ -230,3 +230,26 @@ export function outsideLifetime(marriage: PartialDate | null, birth: PartialDate
   }
   return false;
 }
+
+/**
+ * The line under a node's name (6.2), exactly as written. "today" is the admin's device
+ * date (2.9.5). Ages are whole years; with a year-only birth date, the current year minus
+ * the birth year (6.2.1). No "c." or other marker is ever added (6.2.1, 6.2.2).
+ */
+export function nodeLine(
+  person: { status: Status; birthDate: PartialDate | null; deathDate: PartialDate | null },
+  today: PartialDate,
+): string {
+  const { status, birthDate: birth, deathDate: death } = person;
+  if (status === "DECEASED") {
+    if (!birth && !death) return "Deceased"; // 6.2.5
+    return `${birth ? birth.year : "?"} – ${death ? death.year : "?"}`; // 6.2.2, 6.2.4
+  }
+  if (!birth) return "Age unknown"; // 6.2.3
+  let age = today.year - birth.year;
+  if (birth.month !== null && birth.day !== null && today.month !== null && today.day !== null) {
+    const birthdayNotYet = today.month < birth.month || (today.month === birth.month && today.day < birth.day);
+    if (birthdayNotYet) age -= 1;
+  }
+  return `Age ${age}`; // 6.2.1
+}

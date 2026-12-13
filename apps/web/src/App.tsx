@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMe } from "./api.ts";
+import { DetailsScreen } from "./DetailsScreen.tsx";
 import { PersonForm, type SavedNotice } from "./PersonForm.tsx";
 import { useRoute } from "./route.ts";
 import { SignInScreen } from "./SignInScreen.tsx";
@@ -26,23 +27,39 @@ export function App() {
 
   const onSaved = (saved: SavedNotice) => {
     setNotice(saved.storyShortened ? STORY_SHORTENED : null);
-    go({ screen: "tree" });
+    go({ screen: "tree", centerId: null });
   };
   const onCancel = () => {
     setNotice(null);
-    go({ screen: "tree" });
+    go({ screen: "tree", centerId: null });
   };
 
   if (route.screen === "add") return <PersonForm key="add" id={null} onSaved={onSaved} onCancel={onCancel} />;
   if (route.screen === "edit") {
     return <PersonForm key={route.id} id={route.id} onSaved={onSaved} onCancel={onCancel} />;
   }
+  if (route.screen === "details") {
+    const { id } = route;
+    return (
+      <DetailsScreen
+        key={id}
+        id={id}
+        onEdit={() => go({ screen: "edit", id })}
+        onBack={() => go({ screen: "tree", centerId: id })}
+      />
+    );
+  }
   return (
     <TreeScreen
       notice={notice}
+      centerId={route.centerId}
       onAddPerson={() => {
         setNotice(null);
         go({ screen: "add" });
+      }}
+      onViewDetails={(id) => {
+        setNotice(null);
+        go({ screen: "details", id });
       }}
     />
   );

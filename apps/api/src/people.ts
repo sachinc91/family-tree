@@ -198,7 +198,7 @@ export async function getPerson(c: Context<AppEnv>) {
 type Checked = { fields: PersonFields; parents: ParentsResult; spouses: SpouseChoice[]; storyShortened: boolean };
 
 /** 2.9.5: "today" is the admin's device date, sent with each save; the server's date if missing. */
-function todayOf(input: Record<string, unknown>): PartialDate {
+export function todayOf(input: Record<string, unknown>): PartialDate {
   const sent = readDate(input.today);
   if (sent && sent.month !== null) return sent;
   const now = new Date();

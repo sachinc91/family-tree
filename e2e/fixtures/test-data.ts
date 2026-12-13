@@ -109,3 +109,15 @@ export const PERSON_MESSAGES = {
   changedElsewhere: "This person was changed somewhere else after you opened them.", // 4.2
   sameYearBirthDeath: "Birth and death can't be in the same year when only the year is known.", // 2.9.4.1
 } as const;
+
+/**
+ * UOW-10: the tree (§6). Node lines (6.2) are the literal Vision Doc strings. The line
+ * labels are this site's own accessible names for drawn relationships (not Vision Doc
+ * strings); they let a test check that a relationship is drawn, not just that a node shows.
+ */
+export const TREE = {
+  canvas: "Family tree",
+  viewDetails: "View details", // 6.4
+  parentLine: (parent: string, role: "father" | "mother", child: string) => `${parent} is the ${role} of ${child}`,
+  spouseLine: (a: string, b: string) => `${a} and ${b} are spouses`,
+} as const;

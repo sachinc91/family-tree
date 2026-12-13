@@ -170,6 +170,25 @@ function deviceToday() {
   return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
 }
 
+/** §11 PersonSummary as the tree gets it, with the 6.2 line worked out for today (2.9.5). */
+export type TreePerson = PersonSummary & { nodeLine: string; profilePhotoId: string | null };
+
+export type TreeLink =
+  | { kind: "parent"; role: "father" | "mother"; parentId: string; childId: string }
+  | { kind: "spouse"; a: string; b: string; status: SpouseStatus };
+
+export type Around = { people: TreePerson[]; links: TreeLink[] };
+
+/** GET /api/people/{id}/around (6.1): the person and one generation around them; null if missing. */
+export async function fetchAround(id: string): Promise<Around | null> {
+  const t = deviceToday();
+  const today = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}/around?today=${today}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GET /api/people/${id}/around failed with ${response.status}`);
+  return (await response.json()) as Around;
+}
+
 /** POST /api/people (no id) or PUT /api/people/{id}. A 422 carries every broken rule (2.10). */
 export async function savePerson(id: string | null, fields: PersonFields): Promise<SaveResult> {
   const body = {
