@@ -1,20 +1,45 @@
 // Direct access to the local e2e D1 database, standing in for "the owner edits the
 // admin row in the database" (9.2.2) and "a tester reads the admin row" (AC-ft-172).
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { join } from "node:path";
 import { STATE_DIR } from "./global-setup.ts";
 
-const API_DIR = resolve(STATE_DIR, "../../apps/api");
+// The tests change and read the local database directly, in milliseconds. (They used to start
+// `wrangler d1 execute` for every call, which took seconds each and made the suite very slow.)
+// This is the same file the running Worker uses (wrangler dev --persist-to e2e/.state).
+const D1_DIR = join(STATE_DIR, "v3", "d1", "miniflare-D1DatabaseObject");
+let databaseFile: string | undefined;
 
-function wrangler(args: string[]): string {
-  return execFileSync("corepack", ["pnpm", "exec", "wrangler", ...args], {
-    cwd: API_DIR,
-    encoding: "utf8",
-    shell: true,
-    env: { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0", WRANGLER_HIDE_BANNER: "true" },
-  });
+/** The Worker's database file: the newest one holding the admin table. */
+function findDatabaseFile(): string {
+  if (databaseFile && existsSync(databaseFile)) return databaseFile;
+  const candidates = readdirSync(D1_DIR)
+    .filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite")
+    .map((f) => join(D1_DIR, f))
+    .filter((f) => {
+      const db = new DatabaseSync(f, { readOnly: true });
+      try {
+        return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'admin'").get() !== undefined;
+      } finally {
+        db.close();
+      }
+    })
+    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  if (!candidates[0]) throw new Error("No local D1 database with an admin table in " + D1_DIR);
+  databaseFile = candidates[0];
+  return databaseFile;
+}
+
+/** Run something against the database, waiting if the Worker holds it for a moment. */
+function withDatabase<T>(run: (db: DatabaseSync) => T): T {
+  const db = new DatabaseSync(findDatabaseFile());
+  try {
+    db.exec("PRAGMA busy_timeout = 10000;");
+    return run(db);
+  } finally {
+    db.close();
+  }
 }
 
 function sqlLiteral(value: string): string {
@@ -23,21 +48,14 @@ function sqlLiteral(value: string): string {
 
 /** The owner replaces the stored password hash (9.2.2). */
 export function setAdminPasswordHash(hash: string): void {
-  const file = join(mkdtempSync(join(tmpdir(), "ft-sql-")), "set-hash.sql");
-  writeFileSync(file, `UPDATE admin SET password_hash = ${sqlLiteral(hash)};`);
-  wrangler(["d1", "execute", "DB", "--local", "--persist-to", STATE_DIR, "--file", file]);
+  withDatabase((db) => db.prepare("UPDATE admin SET password_hash = ?").run(hash));
 }
 
 /** A tester reads the admin row exactly as stored. */
 export function readAdminRow(): { username: string; password_hash: string } {
-  const out = wrangler([
-    "d1", "execute", "DB", "--local", "--persist-to", STATE_DIR, "--json",
-    "--command", '"SELECT username, password_hash FROM admin"',
-  ]);
-  const parsed = JSON.parse(out.slice(out.indexOf("["))) as { results: { username: string; password_hash: string }[] }[];
-  const row = parsed[0]?.results[0];
+  const row = withDatabase((db) => db.prepare("SELECT username, password_hash FROM admin").get());
   if (!row) throw new Error("No admin row in the e2e database");
-  return row;
+  return row as { username: string; password_hash: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -53,9 +71,7 @@ export function readAdminRow(): { username: string; password_hash: string } {
 //   moving attempted_at back moves the lock back too.
 
 function executeSql(statement: string): void {
-  const file = join(mkdtempSync(join(tmpdir(), "ft-sql-")), "statement.sql");
-  writeFileSync(file, statement);
-  wrangler(["d1", "execute", "DB", "--local", "--persist-to", STATE_DIR, "--file", file]);
+  withDatabase((db) => db.exec(statement));
 }
 
 const ISO = "'%Y-%m-%dT%H:%M:%fZ'";
@@ -104,10 +120,5 @@ export function resetPeople(people: readonly SeedPerson[]): void {
 
 /** How many people are stored, to check "nothing is saved" on Add. */
 export function countPeople(): number {
-  const out = wrangler([
-    "d1", "execute", "DB", "--local", "--persist-to", STATE_DIR, "--json",
-    "--command", '"SELECT count(*) AS n FROM people"',
-  ]);
-  const parsed = JSON.parse(out.slice(out.indexOf("["))) as { results: { n: number }[] }[];
-  return parsed[0]!.results[0]!.n;
+  return withDatabase((db) => (db.prepare("SELECT count(*) AS n FROM people").get() as { n: number }).n);
 }
