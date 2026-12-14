@@ -3,7 +3,7 @@
 // §7.4.2 is a design target, NOT a tested rule (Owner, 2026-12-13: "no need to test speed"), so
 // this spec is skipped unless it is asked for:
 //
-//   cd e2e && TIMING_CHECK=1 corepack pnpm exec playwright test tests/timing-check.spec.ts --project=desktop-chromium
+//   cd e2e && TIMING_CHECK=1 corepack pnpm exec playwright test tests/timing-check.spec.ts --project=desktop-chrome
 //
 // It fills the database with 5,000 people, opens the tree on one of them and prints how long
 // the first view and one expand took. It fails only if a step doesn't work at all; the times

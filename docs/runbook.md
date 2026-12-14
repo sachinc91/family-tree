@@ -81,7 +81,7 @@ The tree should open in under 2 seconds with 5,000 people. This is a design targ
 tested rule (Owner, 2026-12-13: "no need to test speed"). To measure it:
 
 ```sh
-cd e2e && TIMING_CHECK=1 corepack pnpm exec playwright test tests/timing-check.spec.ts --project=desktop-chromium
+cd e2e && TIMING_CHECK=1 corepack pnpm exec playwright test tests/timing-check.spec.ts --project=desktop-chrome
 ```
 
 It fills the local database with 5,000 people, opens the tree on one of them, and prints how

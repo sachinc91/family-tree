@@ -41,14 +41,15 @@ Checks, in the order CI runs them:
 for d in apps/api apps/web e2e tools/hash-password tools/monthly-download tools/restore-backup; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done
 (cd apps/api && corepack pnpm exec tsc --noEmit -p test)
 corepack pnpm run test:api                  # 11 Vitest tests
-corepack pnpm run test:e2e                  # 275 Playwright tests, about 3 minutes
+corepack pnpm run test:e2e                  # Playwright, in Google Chrome only; about 5 minutes here
+# Phones, Safari and Edge (§7.3) are not tested automatically (owner, 2026-12-15).
 ```
 
 Useful extras:
 
 ```sh
 cd e2e && corepack pnpm exec playwright test tests/uow-17-photos.spec.ts   # one unit's spec
-cd e2e && TIMING_CHECK=1 corepack pnpm exec playwright test tests/timing-check.spec.ts --project=desktop-chromium
+cd e2e && TIMING_CHECK=1 corepack pnpm exec playwright test tests/timing-check.spec.ts --project=desktop-chrome
 corepack pnpm hash-password                 # set the admin password (9.2.7)
 corepack pnpm monthly-download              # the owner's monthly copy (§7.6.2)
 ```

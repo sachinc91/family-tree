@@ -1,12 +1,8 @@
-// UOW-20 — The §6 journey in every supported browser
+// UOW-20 — The §6 journey
 // Written test-first (2026-12-13) from Vision Doc v0.19 §14. Depth: exactly the ACs (owner).
 //
-// This one spec runs in each browser §7.3.1 and §7.3.2 name, set up in playwright.config.ts:
-//   phone-safari   AC-ft-117   current Safari on a phone
-//   phone-chrome   AC-ft-118   current Chrome on a phone
-//   desktop-chrome AC-ft-153   current Chrome on a desktop
-//   desktop-edge   AC-ft-154   current Edge on a desktop
-//   desktop-safari AC-ft-155   current Safari on a desktop
+// Runs in desktop Chrome only (Owner, 2026-12-15: one browser is enough), which covers
+// AC-ft-153. AC-ft-117, 118, 154 and 155 name other browsers and are no longer automated.
 // Every step is done the way the admin would do it: typing in the sign-in screen, pressing the
 // buttons on the screens, and never through the API.
 import { expect, test } from "@playwright/test";

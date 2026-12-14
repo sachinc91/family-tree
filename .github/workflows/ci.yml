@@ -28,6 +28,7 @@ jobs:
   # The browser tests are split across machines, each with its own server and database.
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 10 # a stuck job fails instead of holding up the deploy
     strategy:
       fail-fast: false # report every failure, not only the first shard's
       matrix:
@@ -38,9 +39,7 @@ jobs:
         with:
           node-version: 24
       - run: corepack pnpm install --frozen-lockfile
-      # chromium runs every unit's tests; webkit is Safari for the §7.3 journey, and the
-      # runner image already has Google Chrome and Microsoft Edge for the channel projects.
-      - run: corepack pnpm --filter @family-tree/e2e exec playwright install --with-deps chromium webkit
+      # No browser install: the tests use the Google Chrome already on the runner.
       - name: End-to-end tests
         run: corepack pnpm --filter @family-tree/e2e exec playwright test --shard=${{ matrix.shard }}/3
 
