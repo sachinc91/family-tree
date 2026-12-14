@@ -264,12 +264,14 @@ function layout(
           targetHandle: "l",
           type: "straight",
           className: "spouse",
-          // 8.2: a spouse line is labelled with the status of the marriage
-          label: l.status === "CURRENT" ? "Current" : l.status === "DIVORCED" ? "Divorced" : "Widowed",
-          labelStyle: { fontSize: 11, fontWeight: 600, fill: "var(--ink-2)" },
+          // 8.1: a current marriage shows a heart, an ended one says how it ended. The U+FE0E
+          // after the heart stops phones drawing it as an emoji, which would ignore the colour.
+          label: l.status === "CURRENT" ? "\u2665\uFE0E" : l.status === "DIVORCED" ? "Divorced" : "Widowed",
+          labelStyle:
+            l.status === "CURRENT" ? { fontSize: 24, fill: "#e11d48" } : { fontSize: 11, fontWeight: 600, fill: "var(--ink-2)" },
           labelBgStyle: { fill: "var(--surface)", fillOpacity: 0.95 },
           labelBgPadding: [6, 3] as [number, number],
-          labelBgBorderRadius: 8,
+          labelBgBorderRadius: l.status === "CURRENT" ? 16 : 8,
           style: { strokeDasharray: l.status === "CURRENT" ? undefined : "6 5" },
           ariaLabel: `${name(l.a)} and ${name(l.b)} are spouses`,
           selectable: false,
