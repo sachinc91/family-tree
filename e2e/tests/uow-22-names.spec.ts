@@ -38,7 +38,7 @@ test.describe("the middle name", () => {
     expect(await fullName(page, ARUN.id)).toBe("Arun Mehta");
 
     await updateThroughApi(page, ARUN.id, { father: { id: RAVI.id, fullName: "" } });
-    expect((await page.request.delete(`/api/people/${RAVI.id}`)).status()).toBe(204);
+    expect((await page.request.delete(`/api/people/${RAVI.id}`, { data: { answer: "shaktiman" } })).status()).toBe(204);
     expect(await fullName(page, ARUN.id)).toBe("Arun Mehta");
   });
 

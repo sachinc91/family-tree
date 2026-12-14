@@ -16,6 +16,7 @@ import "@xyflow/react/dist/style.css";
 import type { Around, TreePerson } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
 import { IconEye } from "./Icons.tsx";
+import { useShownName } from "./language.tsx";
 import { byAge } from "./treeView.ts";
 
 const NODE_WIDTH = 200;
@@ -41,10 +42,11 @@ type PersonNode = Node<PersonNodeData, "person">;
 function PersonCard({ data }: NodeProps<PersonNode>) {
   const { person, isCenter, isExpanded, isLoading, hasMore, onToggle, onViewDetails } = data;
   const female = person.gender === "FEMALE";
+  const name = useShownName()(person.fullName);
   return (
     <div
       role="group"
-      aria-label={person.fullName}
+      aria-label={name}
       data-testid="tree-node"
       className={`flex w-[200px] flex-col items-center gap-1.5 overflow-hidden rounded-2xl border bg-surface pb-3 text-center shadow-card ${
         isCenter ? "border-brand ring-2 ring-brand" : "border-line"
@@ -58,7 +60,7 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       <div className="mt-1.5">
         <Avatar gender={person.gender} size="h-14 w-14" profilePhotoId={person.profilePhotoId} />
       </div>
-      <span className="px-3 leading-tight font-semibold break-words">{person.fullName}</span>
+      <span className="px-3 leading-tight font-semibold break-words">{name}</span>
       <span data-testid="node-line" className="chip">
         {person.nodeLine}
       </span>

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { searchPeople } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
 import { IconSearch } from "./Icons.tsx";
+import { useShownName } from "./language.tsx";
 
 /** 8.2: shown when nothing matches. */
 const NO_PEOPLE = "No people found.";
@@ -14,6 +15,7 @@ const NO_PEOPLE = "No people found.";
  */
 export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
   const [text, setText] = useState("");
+  const shown = useShownName();
   const typed = text.trim();
   const found = useQuery({ queryKey: ["search", typed], queryFn: () => searchPeople(typed), enabled: typed !== "" });
 
@@ -49,7 +51,7 @@ export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
                   >
                     <Avatar gender={p.gender} size="h-9 w-9" profilePhotoId={p.profilePhotoId} />
                     <span data-testid="result-name" className="min-w-0 flex-1 break-words font-medium">
-                      {p.fullName}
+                      {shown(p.fullName)}
                     </span>
                     <span data-testid="result-line" className="chip">
                       {p.nodeLine}

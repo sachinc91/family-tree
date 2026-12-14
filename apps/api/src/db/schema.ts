@@ -68,6 +68,13 @@ export const sessions = sqliteTable("sessions", {
   passwordFingerprint: text("password_fingerprint"), // 9.2.8
 });
 
+/** 8.3: how one word of a name is written in Marathi. */
+export const nameWords = sqliteTable("name_words", {
+  english: text("english").primaryKey(),
+  marathi: text("marathi").notNull(),
+  updatedAt: text("updated_at").$defaultFn(() => new Date().toISOString()),
+});
+
 export const signInFailures = sqliteTable("sign_in_failures", {
   attemptedAt: text("attempted_at").notNull(), // 9.2.6
 });

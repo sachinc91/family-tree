@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * A question with two buttons, such as the delete confirmation (5.2.1, §8.1): the message,
@@ -12,8 +12,10 @@ export function ConfirmDialog(props: {
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Anything to fill in before confirming, shown under the message. */
+  children?: ReactNode;
 }) {
-  const { message, confirmLabel, busy, onConfirm, onCancel } = props;
+  const { message, confirmLabel, busy, onConfirm, onCancel, children } = props;
   const panel = useRef<HTMLDivElement>(null);
   // Keyboard focus goes into the box when it opens, and Escape closes it.
   useEffect(() => panel.current?.focus(), []);
@@ -35,6 +37,7 @@ export function ConfirmDialog(props: {
         <p id="confirm-message" className="mb-5 break-words">
           {message}
         </p>
+        {children}
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <button type="button" disabled={busy} onClick={onConfirm} className="btn btn-primary border-danger bg-danger text-on-brand hover:bg-danger/90">
             {confirmLabel}

@@ -76,7 +76,7 @@ test.describe("7.1 first login", () => {
       await signInAsAdmin(page);
       return createThroughApi(page, { fullName: "Kiran Mehta", gender: "MALE" });
     })();
-    await page.request.delete(`/api/people/${kiranId}`);
+    await page.request.delete(`/api/people/${kiranId}`, { data: { answer: "shaktiman" } });
     setOwnPersonId(null);
     await page.goto("/");
     await expect(prompt(page)).toBeVisible();
@@ -132,6 +132,7 @@ test.describe("5.5 / 6.7.2 deleting", () => {
     await signInAsAdmin(page);
     await page.goto(`/people/${ARUN.id}`);
     await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Who is your favourite hero?").fill("shaktiman");
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await expect(prompt(page)).toBeVisible();
     await expect(page.getByLabel("Search people")).toBeVisible();
@@ -145,6 +146,7 @@ test.describe("5.5 / 6.7.2 deleting", () => {
     await openTreeOn(page, RAVI.id);
     await page.goto(`/people/${RAVI.id}`);
     await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Who is your favourite hero?").fill("shaktiman");
     await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
     await expect(treeNode(page, ARUN.fullName)).toBeVisible();
     await expect(treeNode(page, RAVI.fullName)).toHaveCount(0);

@@ -307,12 +307,20 @@ export async function editPerson(c: Context<AppEnv>) {
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }));
 }
 
+/** 5.2.3: the answer to "Who is your favourite hero?", compared without regard to case. */
+const DELETE_ANSWER = "shaktiman";
+
 /**
  * DELETE /api/people/{id} (5): the person is hidden, not erased. Their record and every link
  * stay in the database (5.2.2) but no screen, search or picker shows them again (5.3), and
  * the relatives worked out through them disappear from views (5.4). Nothing restores them.
  */
 export async function deletePerson(c: Context<AppEnv>) {
+  // 5.2.3: checked here, not only on the screen, so the question can't be skipped.
+  const body = (await c.req.json().catch(() => null)) as { answer?: unknown } | null;
+  const answer = typeof body?.answer === "string" ? body.answer.trim().toLowerCase() : "";
+  // 403, not 401: the admin is still signed in.
+  if (answer !== DELETE_ANSWER) return c.json({ message: "That answer is not right. Nothing was deleted." }, 403);
   const db = drizzle(c.env.DB);
   const row = await findPerson(db, c.req.param("id")!);
   if (!row) return c.body(null, 404);

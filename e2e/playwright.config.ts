@@ -8,7 +8,11 @@ export default defineConfig({
   globalSetup: "./fixtures/global-setup.ts",
   fullyParallel: false,
   workers: 1,
-  use: { baseURL: "http://localhost:8787" },
+  use: {
+    baseURL: "http://localhost:8787",
+    // 8.3: the site opens in Marathi. Tests read English names unless they say otherwise.
+    storageState: { cookies: [], origins: [{ origin: "http://localhost:8787", localStorage: [{ name: "language", value: "en" }] }] },
+  },
   projects: [{ name: "desktop-chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } }],
   webServer: {
     command: "corepack pnpm run e2e:serve",

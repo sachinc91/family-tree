@@ -4,6 +4,8 @@ import { deletePerson, fetchDetails, formatDate, type PersonDetails } from "./ap
 import { Avatar } from "./Avatar.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { IconArrowLeft } from "./Icons.tsx";
+import { LanguageSelect, useLanguage, useShownName } from "./language.tsx";
+import { NameSpelling } from "./NameSpelling.tsx";
 import { PhotoGallery } from "./PhotoSection.tsx";
 
 /** A web link is made clickable only when it really is http or https (1.5.3, 1.9). */
@@ -40,30 +42,41 @@ export function DetailsScreen(props: {
   const { id, onEdit, onBack, onOpenRelative, onDeleted } = props;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 5.2.3: the security question in the delete confirmation.
+  const [answer, setAnswer] = useState("");
+  const [wrong, setWrong] = useState<string | null>(null);
   const found = useQuery({ queryKey: ["details", id], queryFn: () => fetchDetails(id) });
+  const shown = useShownName();
+  const { language } = useLanguage();
   if (found.data === undefined) return null;
   const person = found.data;
   if (person === null) return <p className="p-6 text-center text-ink-2">This person no longer exists.</p>;
   const fields = fieldsOf(person);
+  const name = shown(person.fullName);
 
   return (
     <main className="min-h-dvh bg-bg">
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6">
-        <div>
+        <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={onBack} className="btn btn-quiet -ml-3">
             <IconArrowLeft />
             Back to tree
           </button>
+          <LanguageSelect />
         </div>
 
         <section className="card flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
           <Avatar gender={person.gender} size="h-20 w-20" profilePhotoId={person.profilePhotoId} />
-          <h1 className="flex-1 text-2xl font-semibold break-words">{person.fullName}</h1>
+          <h1 className="flex-1 text-2xl font-semibold break-words">{name}</h1>
           <div className="flex gap-2">
             <button type="button" onClick={onEdit} className="btn btn-primary">
               Edit
             </button>
-            <button type="button" onClick={() => setConfirming(true)} className="btn btn-danger">
+            <button type="button" onClick={() => {
+                setAnswer("");
+                setWrong(null);
+                setConfirming(true);
+              }} className="btn btn-danger">
               Delete
             </button>
           </div>
@@ -116,27 +129,40 @@ export function DetailsScreen(props: {
                     }}
                     className="font-medium text-brand underline underline-offset-2"
                   >
-                    {r.fullName}
+                    {shown(r.fullName)}
                   </a>
                 </li>
               ))}
             </ul>
           </section>
         )}
+        {language === "mr" && <NameSpelling name={person.fullName} />}
       </div>
       {confirming && (
         <ConfirmDialog
           // 5.2.1, exactly as written
-          message={`Delete ${person.fullName}? This can't be undone. ${person.fullName} and all of their family links will be removed from the tree.`}
+          message={`Delete ${name}? This can't be undone. ${name} and all of their family links will be removed from the tree.`}
           confirmLabel="Delete"
           busy={busy}
           onCancel={() => setConfirming(false)}
           onConfirm={async () => {
             setBusy(true);
-            await deletePerson(id);
-            onDeleted();
+            const result = await deletePerson(id, answer);
+            if (result.ok) return onDeleted();
+            setWrong(result.message);
+            setBusy(false);
           }}
-        />
+        >
+          <label className="mb-4 flex flex-col gap-1.5">
+            <span className="label">Who is your favourite hero?</span>
+            <input value={answer} onChange={(e) => setAnswer(e.target.value)} autoComplete="off" className="input" />
+          </label>
+          {wrong && (
+            <p role="alert" className="error-text mb-4">
+              {wrong}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </main>
   );

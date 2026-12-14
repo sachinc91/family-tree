@@ -48,6 +48,7 @@ test("the whole §6 journey can be completed in this browser", async ({ page }) 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(new RegExp(anyMiddle("Delete Asha Rao? This can't be undone.")));
   const deleted = page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/api/people/"));
+  await dialog.getByLabel("Who is your favourite hero?").fill("shaktiman");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   expect((await deleted).status()).toBe(204);
 

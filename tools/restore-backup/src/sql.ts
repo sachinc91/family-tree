@@ -1,7 +1,7 @@
 // Turning a weekly backup copy (Vision Doc §7.6.1) into the SQL that loads it into an empty
 // database (§7.6.4). Pure: no files, no command line, so the tests can use it too.
 export type Row = Record<string, string | number | null>;
-export type Backup = { madeAt: string; people: Row[]; spouseLinks: Row[]; photos: Row[]; admin: Row[] };
+export type Backup = { madeAt: string; people: Row[]; spouseLinks: Row[]; photos: Row[]; nameWords?: Row[]; admin: Row[] };
 
 /** SQLite column names, in the order the tables declare them. */
 const COLUMNS = {
@@ -31,6 +31,7 @@ const COLUMNS = {
   },
   spouseLinks: { personA: "person_a", personB: "person_b", status: "status", marriageYear: "marriage_year", marriageMonth: "marriage_month", marriageDay: "marriage_day" },
   photos: { id: "id", personId: "person_id", objectKey: "object_key", width: "width", height: "height", bytes: "bytes", createdAt: "created_at" },
+  nameWords: { english: "english", marathi: "marathi", updatedAt: "updated_at" },
   admin: { username: "username", passwordHash: "password_hash", ownPersonId: "own_person_id" },
 } as const;
 
@@ -67,6 +68,7 @@ export function sqlForRestore(backup: Backup): string {
     ...insertsFor("people", COLUMNS.people, (backup.people ?? []).map(withNameParts)),
     ...insertsFor("spouse_links", COLUMNS.spouseLinks, backup.spouseLinks ?? []),
     ...insertsFor("photos", COLUMNS.photos, backup.photos ?? []),
+    ...insertsFor("name_words", COLUMNS.nameWords, backup.nameWords ?? []),
     ...insertsFor("admin", COLUMNS.admin, backup.admin ?? []),
     "",
   ].join("\n");

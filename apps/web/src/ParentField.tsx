@@ -3,6 +3,7 @@ import { NO_DATE, searchPeople, type ParentChoice, type PersonSummary } from "./
 import { Avatar } from "./Avatar.tsx";
 import { DateInput } from "./FormParts.tsx";
 import { IconX } from "./Icons.tsx";
+import { useShownName } from "./language.tsx";
 
 /**
  * The Father or Mother part of the Add / Edit form (§8.1, 3.1).
@@ -25,13 +26,14 @@ export function ParentField(props: {
 }) {
   const { label, value, onChange, messages } = props;
   const id = label.toLowerCase();
+  const shown = useShownName();
   return (
     <fieldset className="rounded-xl border border-line p-3">
       <legend className="label px-1">{label}</legend>
       <div className="mt-1 flex flex-col gap-2">
         {value?.kind === "existing" && (
           <div className="flex items-center gap-3 rounded-lg bg-brand-soft py-1 pl-3 pr-1">
-            <span className="flex-1 font-medium break-words">{value.fullName}</span>
+            <span className="flex-1 font-medium break-words">{shown(value.fullName)}</span>
             <RemoveButton onClick={() => onChange(null)} />
           </div>
         )}
@@ -116,6 +118,7 @@ export function NewPerson(props: {
 export function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) => void; onCreate: () => void }) {
   const [text, setText] = useState("");
   const [results, setResults] = useState<PersonSummary[] | null>(null);
+  const shown = useShownName();
 
   useEffect(() => {
     if (text.trim() === "") {
@@ -148,7 +151,7 @@ export function Picker({ onPick, onCreate }: { onPick: (person: PersonSummary) =
               {/* 3.7: the name, the 6.2 line and the avatar, so people with the same name can be told apart */}
               <button type="button" onClick={() => onPick(person)} className="btn w-full justify-start gap-3 text-left">
                 <Avatar gender={person.gender} size="h-8 w-8" decorative profilePhotoId={person.profilePhotoId} />
-                <span className="min-w-0 flex-1 break-words">{person.fullName}</span>
+                <span className="min-w-0 flex-1 break-words">{shown(person.fullName)}</span>
                 <span data-testid="picker-line" className="chip">
                   {person.nodeLine}
                 </span>

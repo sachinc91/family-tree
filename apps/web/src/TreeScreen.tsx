@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAround, fetchFamily, signOut, type Around } from "./api.ts";
 import { IconMinus, IconPlus, IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
+import { LanguageSelect, useShownName } from "./language.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { TreeCanvas } from "./TreeCanvas.tsx";
 import { aroundEach, visibleTree } from "./treeView.ts";
@@ -29,6 +30,7 @@ export function TreeScreen(props: {
 }) {
   const { notice, centerId, onAddPerson, onViewDetails, onSelectPerson } = props;
   const queryClient = useQueryClient();
+  const shown = useShownName();
   const [busy, setBusy] = useState(false);
   // 6.3.5: the center starts expanded. Expanding a node fetches one more generation (6.3.1);
   // a different center starts again from just the center. The center is always fetched, so it
@@ -123,8 +125,11 @@ export function TreeScreen(props: {
       {/* On a phone the search box drops to its own full-width row under the logo and buttons. */}
       <header className="z-30 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-3 py-2 sm:flex-nowrap sm:gap-x-3">
         <Logo />
-        <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
-          <SearchBox onSelect={onSelectPerson} />
+        <div className="order-last flex w-full gap-2 sm:order-none sm:w-auto sm:flex-1">
+          <div className="min-w-0 flex-1">
+            <SearchBox onSelect={onSelectPerson} />
+          </div>
+          <LanguageSelect />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={onAddPerson} className="btn btn-primary">
@@ -164,7 +169,7 @@ export function TreeScreen(props: {
         )}
         {nothingMore && (
           <p role="status" className="absolute bottom-3 left-3 z-10 max-w-[75%] rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-card">
-            Everyone directly related to {nothingMore} is already on the tree.
+            Everyone directly related to {shown(nothingMore)} is already on the tree.
           </p>
         )}
         {tree && centerId && (

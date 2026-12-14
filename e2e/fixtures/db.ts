@@ -120,7 +120,7 @@ export function resetPeople(people: readonly SeedPerson[]): void {
   // Spouse links (UOW-07) point at people, so they go first.
   // Own record (UOW-16): by default the first person, so a test opens on the tree as before.
   const own = people[0] ? sqlLiteral(people[0].id) : "NULL";
-  executeSql(["DELETE FROM photos;", "DELETE FROM spouse_links;", "DELETE FROM people;", ...rows, `UPDATE admin SET own_person_id = ${own};`].join("\n"));
+  executeSql(["DELETE FROM photos;", "DELETE FROM spouse_links;", "DELETE FROM people;", "DELETE FROM name_words;", ...rows, `UPDATE admin SET own_person_id = ${own};`].join("\n"));
 }
 
 /** UOW-16: sets (or clears, with null) the admin's own record, as a first login would. */
@@ -209,7 +209,7 @@ export function runSql(sql: string): void {
 
 /** Empties every table, standing in for "an empty database" (§7.6.4). */
 export function emptyDatabase(): void {
-  executeSql("DELETE FROM photos;\nDELETE FROM spouse_links;\nDELETE FROM people;\nDELETE FROM admin;\nDELETE FROM sessions;");
+  executeSql("DELETE FROM photos;\nDELETE FROM spouse_links;\nDELETE FROM people;\nDELETE FROM admin;\nDELETE FROM sessions;\nDELETE FROM name_words;");
 }
 
 /**

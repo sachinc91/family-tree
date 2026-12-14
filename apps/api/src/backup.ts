@@ -6,7 +6,7 @@
 // only, weekly", with photos covered by the monthly download, §7.6.2). §7.6.1 still says
 // photos are copied weekly and needs the owner's edit.
 import { drizzle } from "drizzle-orm/d1";
-import { admin, people, photos, spouseLinks } from "./db/schema.ts";
+import { admin, nameWords, people, photos, spouseLinks } from "./db/schema.ts";
 import type { AppEnv } from "./env.ts";
 
 /** How many weekly copies are kept (§7.6.1). */
@@ -20,6 +20,8 @@ export type Backup = {
   spouseLinks: unknown[];
   /** What each photo is, so a restore knows which files to put back (§7.6.2 holds the files). */
   photos: unknown[];
+  /** The Marathi spellings, including the corrected ones (8.3). */
+  nameWords: unknown[];
   /** Includes the password hash, never the password itself (9.2.4, 7.6.3). */
   admin: unknown[];
 };
@@ -32,6 +34,7 @@ export async function readDatabase(env: AppEnv["Bindings"], madeAt: string): Pro
     people: await db.select().from(people),
     spouseLinks: await db.select().from(spouseLinks),
     photos: await db.select().from(photos),
+    nameWords: await db.select().from(nameWords),
     admin: await db.select().from(admin),
   };
 }

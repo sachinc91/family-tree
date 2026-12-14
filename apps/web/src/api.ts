@@ -211,9 +211,15 @@ export async function deletePhoto(photoId: string): Promise<void> {
 }
 
 /** DELETE /api/people/{id} (5): the person is hidden everywhere; nothing restores them (5.2). */
-export async function deletePerson(id: string): Promise<void> {
-  const response = await fetch(`/api/people/${encodeURIComponent(id)}`, { method: "DELETE" });
+export async function deletePerson(id: string, answer: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answer }),
+  });
+  if (response.status === 403) return { ok: false, message: ((await response.json()) as { message: string }).message };
   if (!response.ok && response.status !== 404) throw new Error(`DELETE /api/people/${id} failed with ${response.status}`);
+  return { ok: true };
 }
 
 /** GET /api/people/{id} as the full record shows it (6.5, 6.6). */

@@ -2,6 +2,7 @@ import { titleCase } from "@family-tree/shared";
 import { NO_DATE, type SpouseEntry, type SpouseStatus } from "./api.ts";
 import { DateInput, Messages } from "./FormParts.tsx";
 import { IconPlus } from "./Icons.tsx";
+import { useShownName } from "./language.tsx";
 import { NewPerson, Picker, RemoveButton } from "./ParentField.tsx";
 
 const STATUS_LABELS: Record<SpouseStatus, string> = { CURRENT: "Current", DIVORCED: "Divorced", WIDOWED: "Widowed" };
@@ -28,6 +29,7 @@ function newName(who: NonNullable<SpouseEntry["who"]>): string {
  */
 export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: SpouseEntry[]) => void; messagesFor: (field: string) => string[] }) {
   const { value, onChange, messagesFor } = props;
+  const shown = useShownName();
   const update = (key: string, change: Partial<SpouseEntry>) => onChange(value.map((s) => (s.key === key ? { ...s, ...change } : s)));
   const remove = (key: string) => onChange(value.filter((s) => s.key !== key));
   const add = () => onChange([...value, { key: crypto.randomUUID(), who: null, status: null, marriageDate: NO_DATE }]);
@@ -39,7 +41,7 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
         {value.map((spouse) => {
           // The server numbers only the entries that were sent: those with a person.
           const sentIndex = spouse.who === null ? -1 : value.filter((s) => s.who !== null).indexOf(spouse);
-          const name = spouse.who === null ? "New spouse" : `Spouse: ${newName(spouse.who) || "new person"}`;
+          const name = spouse.who === null ? "New spouse" : `Spouse: ${shown(newName(spouse.who)) || "new person"}`;
           return (
             <section key={spouse.key} role="group" aria-label={name} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-3">
               {spouse.who === null && (
@@ -48,7 +50,7 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
                   onCreate={() => update(spouse.key, { who: { kind: "new", firstName: "", lastName: "", gender: null, birthDate: NO_DATE } })}
                 />
               )}
-              {spouse.who?.kind === "existing" && <span className="rounded-lg bg-brand-soft px-3 py-2 font-medium break-words">{spouse.who.fullName}</span>}
+              {spouse.who?.kind === "existing" && <span className="rounded-lg bg-brand-soft px-3 py-2 font-medium break-words">{shown(spouse.who.fullName)}</span>}
               {spouse.who?.kind === "new" && (
                 <NewPerson
                   id={`spouse-${spouse.key}`}

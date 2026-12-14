@@ -8,7 +8,7 @@
 // Partial coverage, finished by a later unit:
 // - AC-ft-175 and the "deleting your own record" case (AC-ft-146) need the own record (UOW-16).
 import { expect, test, type Page } from "@playwright/test";
-import { clearSignInFailures, countSpouseLinksOf, readPersonRow, resetPeople } from "../fixtures/db.ts";
+import { clearSignInFailures, countPeople, countSpouseLinksOf, readPersonRow, resetPeople } from "../fixtures/db.ts";
 import { createThroughApi, openEdit, parentField, searchNames, setSpousesThroughApi, stored, updateThroughApi } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { allNodes, openTreeOn, treeNode } from "../fixtures/tree.ts";
@@ -40,6 +40,7 @@ async function chooseDelete(page: Page, id: string) {
 async function confirmDelete(page: Page, id: string) {
   await chooseDelete(page, id);
   const answered = page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes(`/api/people/${id}`));
+  await page.getByRole("dialog").getByLabel("Who is your favourite hero?").fill("shaktiman");
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   expect((await answered).status()).toBe(204);
 }
@@ -211,5 +212,26 @@ test.describe("AC-ft-195 | §7.1.1 | SC-16 | security — a delete sent by anoth
     expect(readPersonRow(kiran)?.deleted_at).toBeNull();
     await openTreeOn(page, RAVI.id);
     await expect(treeNode(page, "Kiran Mehta")).toHaveCount(1);
+  });
+});
+
+test.describe("5.2.3 | the security question", () => {
+  test("a wrong or missing answer deletes nothing, on the screen or through the API", async ({ page }) => {
+    const before = countPeople();
+    await page.goto(`/people/${ARUN.id}`);
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Who is your favourite hero?").fill("someone else");
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+
+    await expect(dialog.getByRole("alert")).toHaveText("That answer is not right. Nothing was deleted.");
+    expect((await page.request.delete(`/api/people/${ARUN.id}`)).status()).toBe(403);
+    expect(readPersonRow(ARUN.id)!.deleted_at).toBeNull();
+
+    await dialog.getByLabel("Who is your favourite hero?").fill("  Shaktiman ");
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(readPersonRow(ARUN.id)!.deleted_at).not.toBeNull();
+    expect(countPeople()).toBe(before);
   });
 });
