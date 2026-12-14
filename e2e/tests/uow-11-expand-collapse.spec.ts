@@ -199,6 +199,21 @@ test.describe("spouses | 6.3.6 | everyone on screen has their husband or wife be
   });
 });
 
+test.describe("cards | 6.3 | the lines meet every card", () => {
+  test("a long name doesn't make its card taller than the others", async ({ page }) => {
+    await theMehtaFamily(page);
+    const wife = await createThroughApi(page, { fullName: "Venkatalakshmi Subramaniam-Chandrasekharan", gender: "FEMALE" });
+    await setSpousesThroughApi(page, ARUN.id, [{ id: wife, status: "CURRENT" }]);
+    await openTreeOn(page, ARUN.id);
+    await expect(treeNode(page, "Kiran Mehta")).toHaveCount(1);
+
+    await expect(async () => {
+      const boxes = await Promise.all((await allNodes(page).all()).map((n) => n.boundingBox()));
+      expect(new Set(boxes.map((b) => Math.round(b!.height))).size).toBe(1);
+    }).toPass({ timeout: 5000 });
+  });
+});
+
 // ---------------------------------------------------------------------------------------
 // Regressions found on the live site (2026-12-14): a press that did nothing. Not ACs.
 // ---------------------------------------------------------------------------------------

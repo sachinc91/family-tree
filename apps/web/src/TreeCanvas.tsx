@@ -20,7 +20,8 @@ import { useShownName } from "./language.tsx";
 import { byAge } from "./treeView.ts";
 
 const NODE_WIDTH = 200;
-const NODE_HEIGHT = 196;
+/** Every card is exactly this tall, so the lines meet it where the layout expects. */
+const NODE_HEIGHT = 224;
 
 type PersonNodeData = {
   person: TreePerson;
@@ -48,7 +49,8 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       role="group"
       aria-label={name}
       data-testid="tree-node"
-      className={`flex w-[200px] flex-col items-center gap-1.5 overflow-hidden rounded-2xl border bg-surface pb-3 text-center shadow-card ${
+      style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
+      className={`flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl border bg-surface pb-3 text-center shadow-card ${
         isCenter ? "border-brand ring-2 ring-brand" : "border-line"
       }`}
     >
@@ -60,13 +62,16 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       <div className="mt-1.5">
         <Avatar gender={person.gender} size="h-14 w-14" profilePhotoId={person.profilePhotoId} />
       </div>
-      <span className="px-3 leading-tight font-semibold break-words">{name}</span>
+      {/* Room for two lines whether the name needs them or not; a longer one ends in "…". */}
+      <span title={name} className="flex h-12 w-full shrink-0 items-center justify-center px-3">
+        <span className="line-clamp-2 leading-normal font-semibold break-words">{name}</span>
+      </span>
       <span data-testid="node-line" className="chip">
         {person.nodeLine}
       </span>
       {/* "nopan": without it a press on a button also starts dragging the canvas, and React Flow
           then swallows the click if the mouse moves even 2px before it is released. */}
-      <div className="nopan mt-1 flex items-center gap-2">
+      <div className="nopan mt-auto flex items-center gap-2">
         {/* 6.3: "−" while this node shows its relatives, "+" otherwise; the center starts expanded (6.3.5). */}
         {/* 6.3.8: dimmed when everyone they would show is already on screen. It still works. */}
         <button
