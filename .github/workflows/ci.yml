@@ -4,12 +4,34 @@ on:
   push:
   pull_request:
 
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  WRANGLER_HIDE_BANNER: "true"
+
 jobs:
-  test:
+  # The quick checks run on their own, so a type error shows in under a minute.
+  checks:
     runs-on: ubuntu-latest
-    env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-      WRANGLER_HIDE_BANNER: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Type-check
+        run: |
+          for d in apps/api apps/web e2e tools/hash-password tools/monthly-download tools/restore-backup; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done
+          (cd apps/api && corepack pnpm exec tsc --noEmit -p test)
+      - name: API tests
+        run: corepack pnpm run test:api
+
+  # The browser tests are split across machines, each with its own server and database.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # report every failure, not only the first shard's
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,24 +41,16 @@ jobs:
       # chromium runs every unit's tests; webkit is Safari for the §7.3 journey, and the
       # runner image already has Google Chrome and Microsoft Edge for the channel projects.
       - run: corepack pnpm --filter @family-tree/e2e exec playwright install --with-deps chromium webkit
-      - name: Type-check
-        run: |
-          for d in apps/api apps/web e2e tools/hash-password tools/monthly-download tools/restore-backup; do (cd "$d" && corepack pnpm exec tsc --noEmit -p .); done
-          (cd apps/api && corepack pnpm exec tsc --noEmit -p test)
-      - name: API tests
-        run: corepack pnpm run test:api
       - name: End-to-end tests
-        run: corepack pnpm run test:e2e
+        run: corepack pnpm --filter @family-tree/e2e exec playwright test --shard=${{ matrix.shard }}/3
 
   # Runs only on master, and only once the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
   # repository secrets exist.
   deploy:
-    needs: test
+    needs: [checks, e2e]
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-      WRANGLER_HIDE_BANNER: "true"
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

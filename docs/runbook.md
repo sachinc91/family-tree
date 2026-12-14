@@ -95,7 +95,7 @@ slows the normal suite down.
 | "Photo storage is full..." on upload | Delete photos (1.7.7), or move to the cheapest paid plan (§7.5) |
 | Sign-in says the username or password is incorrect, and you're sure it isn't | Set the password again (`set-admin-password.md`). Changing the hash ends every session (9.2.8) |
 | "Too many attempts. Try again in 15 minutes." | Wait 15 minutes; the lock clears by itself (9.2.6) |
-| A deploy fails in GitHub Actions | Open the run: a red "End-to-end tests" step means a real failure, and the deploy is skipped on purpose (`deploy` needs `test`) |
+| A deploy fails in GitHub Actions | Open the run: a red "End-to-end tests" step in any of the three `e2e` jobs means a real failure, and the deploy is skipped on purpose (`deploy` needs `checks` and `e2e`) |
 | The weekly copy is missing | Check Cron events in the dashboard, then run the checks above |
 | The site shows the sign-in screen for everyone | Check that the admin row still exists: `cd apps/api && corepack pnpm exec wrangler d1 execute DB --remote --command "SELECT username FROM admin;"` |
 
