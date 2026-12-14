@@ -39,7 +39,10 @@ export function TreeScreen(props: {
     [centerId, open],
   );
   const toFetch = centerId === null ? [] : [centerId, ...[...expanded].filter((id) => id !== centerId)];
-  const results = useQueries({ queries: toFetch.map((id) => ({ queryKey: ["around", id], queryFn: () => fetchAround(id) })) });
+  // A dropped request on a phone or slow network is tried again before it counts as failed.
+  const results = useQueries({
+    queries: toFetch.map((id) => ({ queryKey: ["around", id], queryFn: () => fetchAround(id), retry: 2, retryDelay: 500 })),
+  });
   const centerGone = centerId !== null && results[0]?.data === null;
   const updated = results.map((r) => r.dataUpdatedAt).join(",");
   const tree = useMemo(() => {
@@ -53,14 +56,25 @@ export function TreeScreen(props: {
     // results changes identity every render; dataUpdatedAt says when the data really changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centerId, expanded, updated]);
+  // A node whose relatives couldn't be fetched shows nobody, so its button goes back to "+"
+  // and the next press asks again. Joined into text so the sets change only when they differ.
+  const failedIds = toFetch.filter((_, i) => results[i]?.isError && results[i].data === undefined).join(",");
+  const loadingIds = toFetch.filter((_, i) => results[i]?.isPending).join(",");
+  const failed = useMemo<ReadonlySet<string>>(() => new Set(failedIds.split(",")), [failedIds]);
+  const loading = useMemo<ReadonlySet<string>>(() => new Set(loadingIds.split(",")), [loadingIds]);
+  const shownExpanded = useMemo<ReadonlySet<string>>(() => new Set([...expanded].filter((id) => !failed.has(id))), [expanded, failed]);
   const toggle = useCallback(
     (id: string) => {
+      if (expanded.has(id) && failed.has(id)) {
+        void queryClient.refetchQueries({ queryKey: ["around", id], exact: true });
+        return;
+      }
       const next = new Set(expanded);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       setOpen({ centerId, ids: next });
     },
-    [centerId, expanded],
+    [centerId, expanded, failed, queryClient],
   );
   const viewDetails = useCallback((id: string) => onViewDetails(id), [onViewDetails]);
 
@@ -99,7 +113,15 @@ export function TreeScreen(props: {
         {centerGone && <p className="p-6 text-center text-ink-2">This person no longer exists.</p>}
         {centerId === null && <EmptyTree />}
         {tree && centerId && (
-          <TreeCanvas key={centerId} around={tree} centerId={centerId} expanded={expanded} onToggle={toggle} onViewDetails={viewDetails} />
+          <TreeCanvas
+            key={centerId}
+            around={tree}
+            centerId={centerId}
+            expanded={shownExpanded}
+            loading={loading}
+            onToggle={toggle}
+            onViewDetails={viewDetails}
+          />
         )}
       </main>
     </div>

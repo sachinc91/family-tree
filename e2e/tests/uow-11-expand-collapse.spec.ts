@@ -115,6 +115,55 @@ test.describe("AC-ft-199 | 6.3.5 | SC-14 | happy — the center starts expanded"
 });
 
 // ---------------------------------------------------------------------------------------
+// Regressions found on the live site (2026-12-14): a press that did nothing. Not ACs.
+// ---------------------------------------------------------------------------------------
+
+test.describe("regression | 6.3 | the buttons answer every press", () => {
+  test("a click still counts when the mouse moves a little during it", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    const pressWhileMoving = async (button: ReturnType<typeof expandButton>) => {
+      const box = (await button.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 5, y + 3);
+      await page.mouse.up();
+    };
+
+    await pressWhileMoving(expandButton(page, RAVI.fullName));
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(1);
+    await pressWhileMoving(collapseButton(page, RAVI.fullName));
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(0);
+    await pressWhileMoving(treeNode(page, RAVI.fullName).getByRole("button", { name: "View details" }));
+    await expect(page.getByTestId("tree-node")).toHaveCount(0); // the record opened
+  });
+
+  test("one failed request is tried again without another press", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    await page.route(`**/api/people/${RAVI.id}/around*`, (route) => route.fulfill({ status: 500 }), { times: 1 });
+    await expandButton(page, RAVI.fullName).click();
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(1);
+  });
+
+  test('when the relatives can\'t be fetched the button returns to "+", and pressing it asks again', async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, ARUN.id);
+    const around = `**/api/people/${RAVI.id}/around*`;
+    await page.route(around, (route) => route.abort());
+    await expandButton(page, RAVI.fullName).click();
+    await expect(collapseButton(page, RAVI.fullName)).toHaveAttribute("aria-busy", "true");
+    await expect(expandButton(page, RAVI.fullName)).toBeVisible();
+
+    await page.unroute(around);
+    await expandButton(page, RAVI.fullName).click();
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(1);
+    await expect(collapseButton(page, RAVI.fullName)).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------------------
 // 6.3.3: each person is drawn once
 // ---------------------------------------------------------------------------------------
 

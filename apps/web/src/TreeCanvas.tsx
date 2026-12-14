@@ -25,6 +25,7 @@ type PersonNodeData = {
   person: TreePerson;
   isCenter: boolean;
   isExpanded: boolean;
+  isLoading: boolean;
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
 };
@@ -36,7 +37,7 @@ type PersonNode = Node<PersonNodeData, "person">;
  * node does nothing (6.4). Every value is shown as plain text (1.9).
  */
 function PersonCard({ data }: NodeProps<PersonNode>) {
-  const { person, isCenter, isExpanded, onToggle, onViewDetails } = data;
+  const { person, isCenter, isExpanded, isLoading, onToggle, onViewDetails } = data;
   const female = person.gender === "FEMALE";
   return (
     <div
@@ -59,14 +60,17 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       <span data-testid="node-line" className="chip">
         {person.nodeLine}
       </span>
-      <div className="mt-1 flex items-center gap-2">
+      {/* "nopan": without it a press on a button also starts dragging the canvas, and React Flow
+          then swallows the click if the mouse moves even 2px before it is released. */}
+      <div className="nopan mt-1 flex items-center gap-2">
         {/* 6.3: "−" while this node shows its relatives, "+" otherwise; the center starts expanded (6.3.5). */}
         <button
           type="button"
           aria-label={isExpanded ? "Collapse" : "Expand"}
           aria-expanded={isExpanded}
+          aria-busy={isLoading}
           onClick={() => onToggle(person.id)}
-          className="nodrag btn min-w-11 rounded-full px-0 text-lg leading-none"
+          className={`nodrag btn min-w-11 rounded-full px-0 text-lg leading-none ${isLoading ? "animate-pulse" : ""}`}
         >
           {isExpanded ? "−" : "+"}
         </button>
@@ -87,6 +91,7 @@ function layout(
   shown: Around,
   centerId: string,
   expanded: ReadonlySet<string>,
+  loading: ReadonlySet<string>,
   onToggle: (id: string) => void,
   onViewDetails: (id: string) => void,
 ) {
@@ -143,7 +148,14 @@ function layout(
       id: person.id,
       type: "person",
       position: { x: x - NODE_WIDTH / 2, y: y - NODE_HEIGHT / 2 },
-      data: { person, isCenter: person.id === centerId, isExpanded: expanded.has(person.id), onToggle, onViewDetails },
+      data: {
+        person,
+        isCenter: person.id === centerId,
+        isExpanded: expanded.has(person.id),
+        isLoading: loading.has(person.id),
+        onToggle,
+        onViewDetails,
+      },
       selectable: false,
       connectable: false,
       // React Flow turns pointer events off on nodes that can't be dragged or selected, which
@@ -195,13 +207,15 @@ export function TreeCanvas(props: {
   around: Around;
   centerId: string;
   expanded: ReadonlySet<string>;
+  /** Expanded nodes whose relatives are still on their way. */
+  loading: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
 }) {
-  const { around, centerId, expanded, onToggle, onViewDetails } = props;
+  const { around, centerId, expanded, loading, onToggle, onViewDetails } = props;
   const { nodes, edges } = useMemo(
-    () => layout(around, centerId, expanded, onToggle, onViewDetails),
-    [around, centerId, expanded, onToggle, onViewDetails],
+    () => layout(around, centerId, expanded, loading, onToggle, onViewDetails),
+    [around, centerId, expanded, loading, onToggle, onViewDetails],
   );
   return (
     <section aria-label="Family tree" className="absolute inset-0">
