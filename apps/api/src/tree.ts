@@ -24,6 +24,9 @@ export type PersonSummary = {
   birthDate: PartialDate | null;
 };
 
+/** A person on the tree. "relativeIds" tells it whether expanding them would add anyone (6.3.8). */
+export type TreePerson = PersonSummary & { relativeIds: string[] };
+
 export type TreeLink =
   | { kind: "parent"; role: "father" | "mother"; parentId: string; childId: string }
   | { kind: "spouse"; a: string; b: string; status: SpouseStatus };
@@ -47,6 +50,44 @@ export function summaryOf(row: PersonRow, today: PartialDate): PersonSummary {
     ),
     profilePhotoId: row.profilePhotoId ?? null,
     birthDate: dateOf(row.birthYear, row.birthMonth, row.birthDay),
+  };
+}
+
+type Lineage = { id: string; fatherId: string | null; motherId: string | null };
+
+/**
+ * Who expanding each person shows (6.3.1): parents, spouses, siblings and children. Give it
+ * every live person: a deleted one is not listed and nobody is related through them (2.5, 5.4).
+ */
+function relativesAmong(everyone: Lineage[], marriages: { personA: string; personB: string }[]) {
+  const byId = new Map(everyone.map((p) => [p.id, p]));
+  const children = new Map<string, string[]>();
+  const spouses = new Map<string, string[]>();
+  const add = (map: Map<string, string[]>, key: string, value: string) => {
+    const list = map.get(key);
+    if (list) list.push(value);
+    else map.set(key, [value]);
+  };
+  const parentsOf = (p: Lineage) => [p.fatherId, p.motherId].filter((id): id is string => id !== null && byId.has(id));
+  for (const p of everyone) for (const parent of parentsOf(p)) add(children, parent, p.id);
+  for (const m of marriages) {
+    if (!byId.has(m.personA) || !byId.has(m.personB)) continue;
+    add(spouses, m.personA, m.personB);
+    add(spouses, m.personB, m.personA);
+  }
+  return (id: string): string[] => {
+    // Missing only if they were removed between the two reads.
+    const person = byId.get(id);
+    if (!person) return [];
+    const parents = parentsOf(person);
+    const found = new Set([
+      ...parents,
+      ...parents.flatMap((parent) => children.get(parent)!),
+      ...(children.get(id) ?? []),
+      ...(spouses.get(id) ?? []),
+    ]);
+    found.delete(id);
+    return [...found];
   };
 }
 
@@ -121,7 +162,12 @@ export async function getAround(c: Context<AppEnv>) {
     if (shown.has(m.personA) && shown.has(m.personB)) links.push({ kind: "spouse", a: m.personA, b: m.personB, status: m.status });
   }
 
-  return c.json({ people: rows.map((r) => summaryOf(r, today)), links });
+  const everyone = await db
+    .select({ id: people.id, fatherId: people.fatherId, motherId: people.motherId })
+    .from(people)
+    .where(isNull(people.deletedAt));
+  const relatives = relativesAmong(everyone, marriages);
+  return c.json({ people: rows.map((r): TreePerson => ({ ...summaryOf(r, today), relativeIds: relatives(r.id) })), links });
 }
 
 /**
@@ -165,7 +211,8 @@ export async function getFamily(c: Context<AppEnv>) {
   for (const m of marriages) {
     if (found.has(m.personA) && found.has(m.personB)) links.push({ kind: "spouse", a: m.personA, b: m.personB, status: m.status });
   }
-  return c.json({ people: family.map((r) => summaryOf(r, today)), links });
+  const relatives = relativesAmong(rows, marriages);
+  return c.json({ people: family.map((r): TreePerson => ({ ...summaryOf(r, today), relativeIds: relatives(r.id) })), links });
 }
 
 /**

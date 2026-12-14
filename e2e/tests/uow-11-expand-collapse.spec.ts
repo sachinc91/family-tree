@@ -175,6 +175,19 @@ test.describe("spouses | 6.3.6 | everyone on screen has their husband or wife be
     await expect(treeNode(page, "Mohan Shah")).toHaveCount(1);
   });
 
+  test("6.3.8: pressing + on a top parent with nobody new to show says so", async ({ page }) => {
+    await theMehtaFamily(page);
+    await updateThroughApi(page, RAVI.id, { father: null, mother: null });
+    await openTreeOn(page, ARUN.id);
+
+    // Ravi's wife and children are all shown by Arun already.
+    await expect(expandButton(page, RAVI.fullName)).toHaveAttribute("title", "No one more to show");
+    await expandButton(page, RAVI.fullName).click();
+
+    await expect(page.getByRole("status")).toHaveText(`Everyone directly related to ${RAVI.fullName} is already on the tree.`);
+    await expect(collapseButton(page, RAVI.fullName)).toBeVisible();
+  });
+
   test("the center's wife stays when the center is collapsed", async ({ page }) => {
     await theMehtaFamily(page);
     await openTreeOn(page, RAVI.id);

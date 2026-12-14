@@ -275,7 +275,7 @@ function deviceToday() {
 }
 
 /** §11 PersonSummary as the tree gets it, with the 6.2 line worked out for today (2.9.5). */
-export type TreePerson = PersonSummary;
+export type TreePerson = PersonSummary & { relativeIds: string[] };
 
 export type TreeLink =
   | { kind: "parent"; role: "father" | "mother"; parentId: string; childId: string }

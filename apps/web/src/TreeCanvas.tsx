@@ -26,6 +26,8 @@ type PersonNodeData = {
   isCenter: boolean;
   isExpanded: boolean;
   isLoading: boolean;
+  /** 6.3.8: whether expanding them would bring anyone new onto the screen. */
+  hasMore: boolean;
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
 };
@@ -37,7 +39,7 @@ type PersonNode = Node<PersonNodeData, "person">;
  * node does nothing (6.4). Every value is shown as plain text (1.9).
  */
 function PersonCard({ data }: NodeProps<PersonNode>) {
-  const { person, isCenter, isExpanded, isLoading, onToggle, onViewDetails } = data;
+  const { person, isCenter, isExpanded, isLoading, hasMore, onToggle, onViewDetails } = data;
   const female = person.gender === "FEMALE";
   return (
     <div
@@ -64,13 +66,17 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
           then swallows the click if the mouse moves even 2px before it is released. */}
       <div className="nopan mt-1 flex items-center gap-2">
         {/* 6.3: "−" while this node shows its relatives, "+" otherwise; the center starts expanded (6.3.5). */}
+        {/* 6.3.8: dimmed when everyone they would show is already on screen. It still works. */}
         <button
           type="button"
           aria-label={isExpanded ? "Collapse" : "Expand"}
           aria-expanded={isExpanded}
           aria-busy={isLoading}
+          title={!isExpanded && !hasMore ? "No one more to show" : undefined}
           onClick={() => onToggle(person.id)}
-          className={`nodrag btn min-w-11 rounded-full px-0 text-lg leading-none ${isLoading ? "animate-pulse" : ""}`}
+          className={`nodrag btn min-w-11 rounded-full px-0 text-lg leading-none ${isLoading ? "animate-pulse" : ""} ${
+            !isExpanded && !hasMore ? "opacity-40" : ""
+          }`}
         >
           {isExpanded ? "−" : "+"}
         </button>
@@ -224,6 +230,7 @@ function layout(
         isCenter: person.id === centerId,
         isExpanded: expanded.has(person.id),
         isLoading: loading.has(person.id),
+        hasMore: person.relativeIds.some((id) => !byId.has(id)),
         onToggle,
         onViewDetails,
       },

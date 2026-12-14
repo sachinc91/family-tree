@@ -41,6 +41,8 @@ export function TreeScreen(props: {
   const family = open.centerId === centerId ? open.family : undefined;
   const [loadingAll, setLoadingAll] = useState(false);
   const [allFailed, setAllFailed] = useState(false);
+  // 6.3.8: says why a press brought nobody new. Gone at the next press.
+  const [nothingMore, setNothingMore] = useState<string | null>(null);
   const expanded = useMemo<ReadonlySet<string>>(
     () => (centerId === null ? new Set() : open.centerId === centerId ? open.ids : new Set([centerId])),
     [centerId, open],
@@ -76,12 +78,15 @@ export function TreeScreen(props: {
         void queryClient.refetchQueries({ queryKey: ["around", id], exact: true });
         return;
       }
+      const person = expanded.has(id) ? undefined : tree?.people.find((p) => p.id === id);
+      const onScreen = new Set(tree?.people.map((p) => p.id));
+      setNothingMore(person && person.relativeIds.every((r) => onScreen.has(r)) ? person.fullName : null);
       const next = new Set(expanded);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       setOpen({ centerId, ids: next, family });
     },
-    [centerId, expanded, failed, family, queryClient],
+    [centerId, expanded, failed, family, tree, queryClient],
   );
   const allExpanded = family !== undefined && [...family.keys()].every((id) => expanded.has(id));
 
@@ -89,6 +94,7 @@ export function TreeScreen(props: {
   async function onExpandAll() {
     if (centerId === null) return;
     setAllFailed(false);
+    setNothingMore(null);
     if (allExpanded) {
       setOpen({ centerId, ids: new Set([centerId]) });
       return;
@@ -155,6 +161,11 @@ export function TreeScreen(props: {
             {allExpanded ? <IconMinus /> : <IconPlus />}
             <span>{allExpanded ? "Collapse all" : "Expand all"}</span>
           </button>
+        )}
+        {nothingMore && (
+          <p role="status" className="absolute bottom-3 left-3 z-10 max-w-[75%] rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-card">
+            Everyone directly related to {nothingMore} is already on the tree.
+          </p>
         )}
         {tree && centerId && (
           <TreeCanvas
