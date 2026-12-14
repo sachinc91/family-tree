@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { fetchAround, signOut, type Around } from "./api.ts";
-import { IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
+import { fetchAround, fetchFamily, signOut, type Around } from "./api.ts";
+import { IconMinus, IconPlus, IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { TreeCanvas } from "./TreeCanvas.tsx";
-import { visibleTree } from "./treeView.ts";
+import { aroundEach, visibleTree } from "./treeView.ts";
 
 /**
  * The tree screen (§8.1). §8 lists its top bar as: search box, "Add person", "Sign out".
@@ -33,12 +33,19 @@ export function TreeScreen(props: {
   // 6.3.5: the center starts expanded. Expanding a node fetches one more generation (6.3.1);
   // a different center starts again from just the center. The center is always fetched, so it
   // is never hidden (6.3.4), even when collapsed.
-  const [open, setOpen] = useState<{ centerId: string | null; ids: ReadonlySet<string> }>({ centerId: null, ids: new Set() });
+  // "family" is filled by "Expand all": what each person's node shows, so none of them is fetched again.
+  const [open, setOpen] = useState<{ centerId: string | null; ids: ReadonlySet<string>; family?: ReadonlyMap<string, Around> }>({
+    centerId: null,
+    ids: new Set(),
+  });
+  const family = open.centerId === centerId ? open.family : undefined;
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [allFailed, setAllFailed] = useState(false);
   const expanded = useMemo<ReadonlySet<string>>(
     () => (centerId === null ? new Set() : open.centerId === centerId ? open.ids : new Set([centerId])),
     [centerId, open],
   );
-  const toFetch = centerId === null ? [] : [centerId, ...[...expanded].filter((id) => id !== centerId)];
+  const toFetch = centerId === null ? [] : [centerId, ...[...expanded].filter((id) => id !== centerId && !family?.has(id))];
   // A dropped request on a phone or slow network is tried again before it counts as failed.
   const results = useQueries({
     queries: toFetch.map((id) => ({ queryKey: ["around", id], queryFn: () => fetchAround(id), retry: 2, retryDelay: 500 })),
@@ -47,7 +54,7 @@ export function TreeScreen(props: {
   const updated = results.map((r) => r.dataUpdatedAt).join(",");
   const tree = useMemo(() => {
     if (centerId === null) return null;
-    const arounds = new Map<string, Around>();
+    const arounds = new Map<string, Around>(family);
     toFetch.forEach((id, i) => {
       const data = results[i]?.data;
       if (data) arounds.set(id, data);
@@ -55,7 +62,7 @@ export function TreeScreen(props: {
     return arounds.has(centerId) ? visibleTree(centerId, expanded, arounds) : null;
     // results changes identity every render; dataUpdatedAt says when the data really changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [centerId, expanded, updated]);
+  }, [centerId, expanded, family, updated]);
   // A node whose relatives couldn't be fetched shows nobody, so its button goes back to "+"
   // and the next press asks again. Joined into text so the sets change only when they differ.
   const failedIds = toFetch.filter((_, i) => results[i]?.isError && results[i].data === undefined).join(",");
@@ -72,10 +79,30 @@ export function TreeScreen(props: {
       const next = new Set(expanded);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      setOpen({ centerId, ids: next });
+      setOpen({ centerId, ids: next, family });
     },
-    [centerId, expanded, failed, queryClient],
+    [centerId, expanded, failed, family, queryClient],
   );
+  const allExpanded = family !== undefined && [...family.keys()].every((id) => expanded.has(id));
+
+  /** Everyone connected to the center, or back to how the tree opens (6.3.5). */
+  async function onExpandAll() {
+    if (centerId === null) return;
+    setAllFailed(false);
+    if (allExpanded) {
+      setOpen({ centerId, ids: new Set([centerId]) });
+      return;
+    }
+    setLoadingAll(true);
+    try {
+      const everyone = await queryClient.fetchQuery({ queryKey: ["family", centerId], queryFn: () => fetchFamily(centerId), retry: 2, retryDelay: 500 });
+      const arounds = aroundEach(everyone);
+      setOpen({ centerId, ids: new Set(arounds.keys()), family: arounds });
+    } catch {
+      setAllFailed(true);
+    }
+    setLoadingAll(false);
+  }
   const viewDetails = useCallback((id: string) => onViewDetails(id), [onViewDetails]);
 
   async function onSignOut() {
@@ -109,12 +136,30 @@ export function TreeScreen(props: {
           {notice}
         </p>
       )}
+      {allFailed && (
+        <p role="alert" className="border-b border-line bg-notice-soft px-4 py-2 text-sm font-medium text-notice-ink">
+          Couldn't load the whole family. Press "Expand all" to try again.
+        </p>
+      )}
       <main data-testid="tree-screen" className="relative flex-1 bg-bg">
         {centerGone && <p className="p-6 text-center text-ink-2">This person no longer exists.</p>}
         {centerId === null && <EmptyTree />}
+        {tree && !centerGone && (
+          <button
+            type="button"
+            onClick={onExpandAll}
+            disabled={loadingAll}
+            aria-busy={loadingAll}
+            className="btn absolute top-3 right-3 z-10 bg-surface shadow-card"
+          >
+            {allExpanded ? <IconMinus /> : <IconPlus />}
+            <span>{allExpanded ? "Collapse all" : "Expand all"}</span>
+          </button>
+        )}
         {tree && centerId && (
           <TreeCanvas
-            key={centerId}
+            key={`${centerId}:${family ? "all" : "one"}`}
+            fitAll={family !== undefined}
             around={tree}
             centerId={centerId}
             expanded={shownExpanded}

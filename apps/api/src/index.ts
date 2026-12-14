@@ -7,7 +7,7 @@ import type { AppEnv } from "./env.ts";
 import { getMe, putMe } from "./me.ts";
 import { addPhoto, deletePhoto, getPhotoFile, setProfilePhoto } from "./photos.ts";
 import { addPerson, deletePerson, editPerson, getPerson } from "./people.ts";
-import { getAround, searchPeople } from "./tree.ts";
+import { getAround, getFamily, searchPeople } from "./tree.ts";
 
 const app = new Hono<AppEnv>();
 
@@ -27,6 +27,7 @@ app.post("/api/people", addPerson);
 app.put("/api/people/:id", editPerson);
 app.delete("/api/people/:id", deletePerson);
 app.get("/api/people/:id/around", getAround);
+app.get("/api/people/:id/family", getFamily);
 app.post("/api/people/:id/photos", addPhoto);
 app.get("/api/photos/:id", getPhotoFile);
 app.delete("/api/photos/:id", deletePhoto);

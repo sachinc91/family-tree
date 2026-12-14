@@ -86,6 +86,53 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
 
 const nodeTypes = { person: PersonCard };
 
+const SIBLING_GAP = 36;
+/** The straight piece a parent line always has at each end. */
+const LINE_STUB = 8;
+/** Room between husband and wife for the marriage line and its label. */
+const COUPLE_GAP = 72;
+
+/**
+ * The people who are drawn side by side: everyone joined by spouse links, in left-to-right
+ * order. A husband is left of his wife; someone with two spouses stands between them.
+ */
+function couples(around: Around): TreePerson[][] {
+  const byId = new Map(around.people.map((p) => [p.id, p]));
+  const spousesOf = new Map<string, TreePerson[]>(around.people.map((p) => [p.id, []]));
+  for (const l of around.links) {
+    if (l.kind !== "spouse") continue;
+    spousesOf.get(l.a)!.push(byId.get(l.b)!);
+    spousesOf.get(l.b)!.push(byId.get(l.a)!);
+  }
+  const placed = new Set<string>();
+  const units: TreePerson[][] = [];
+  for (const first of around.people) {
+    if (placed.has(first.id)) continue;
+    const members = new Set([first]);
+    for (const m of members) for (const s of spousesOf.get(m.id)!) members.add(s);
+    // Start from whoever has the most spouses, then add each one's spouses next to them.
+    const [hub, ...rest] = [...members].sort(
+      (a, b) =>
+        spousesOf.get(b.id)!.length - spousesOf.get(a.id)!.length || Number(a.gender === "FEMALE") - Number(b.gender === "FEMALE"),
+    );
+    const unit = [hub!];
+    placed.add(hub!.id);
+    for (let i = 0; i < rest.length + 1; i++) {
+      for (const member of [...unit]) {
+        const waiting = spousesOf.get(member.id)!.filter((s) => !placed.has(s.id)).sort(byAge);
+        waiting.forEach((spouse, n) => {
+          // The first of two or more goes on the left, the others on the right.
+          const left = waiting.length > 1 && n === 0;
+          unit.splice(unit.indexOf(member) + (left ? 0 : 1), 0, spouse);
+          placed.add(spouse.id);
+        });
+      }
+    }
+    units.push(unit);
+  }
+  return units;
+}
+
 /** Lay the people out by generation (dagre): parents above children, spouses side by side. */
 function layout(
   shown: Around,
@@ -98,48 +145,72 @@ function layout(
   // 6.6.5: dagre keeps the order nodes are added in when nothing crosses, so adding them
   // oldest first (no date last, then by name) draws siblings and children left to right so.
   const around: Around = { people: [...shown.people].sort(byAge), links: shown.links };
+  // dagre can't keep two nodes on one row, so each couple is given to it as one wide node.
+  const units = couples(around);
+  const unitOf = new Map(units.flatMap((unit, i) => unit.map((p) => [p.id, String(i)] as const)));
+  const widthOf = (unit: TreePerson[]) => unit.length * NODE_WIDTH + (unit.length - 1) * COUPLE_GAP;
   const graph = new dagre.graphlib.Graph();
-  graph.setGraph({ rankdir: "TB", nodesep: 36, ranksep: 64 });
+  graph.setGraph({ rankdir: "TB", nodesep: SIBLING_GAP, ranksep: 64 });
   graph.setDefaultEdgeLabel(() => ({}));
-  for (const p of around.people) graph.setNode(p.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
-  // dagre lays out the parent links only: it can't keep two nodes on one row (minlen 0
-  // crashes it), so spouses are put side by side afterwards.
+  units.forEach((unit, i) => graph.setNode(String(i), { width: widthOf(unit), height: NODE_HEIGHT }));
   for (const l of around.links) {
-    if (l.kind === "parent") graph.setEdge(l.parentId, l.childId);
+    if (l.kind !== "parent") continue;
+    const from = unitOf.get(l.parentId)!;
+    const to = unitOf.get(l.childId)!;
+    if (from !== to) graph.setEdge(from, to);
   }
   dagre.layout(graph);
 
-  const at = new Map(around.people.map((p) => [p.id, { x: graph.node(p.id).x, y: graph.node(p.id).y }]));
+  const boxes = units.map((unit, i) => {
+    const { x, y } = graph.node(String(i));
+    return { unit, y, left: x - widthOf(unit) / 2, width: widthOf(unit) };
+  });
   // 6.6.5: dagre doesn't promise to keep the order nodes were added in, so put each set of
-  // children of the same parents into their own left-to-right slots, oldest first.
+  // children of the same parents into their own places in the row, oldest first.
   const parentsOf = new Map<string, string[]>();
   for (const l of around.links) {
     if (l.kind === "parent") parentsOf.set(l.childId, [...(parentsOf.get(l.childId) ?? []), l.parentId].sort());
   }
-  const groups = new Map<string, TreePerson[]>();
+  const siblings = new Map<string, TreePerson[]>();
   for (const p of around.people) {
     const key = parentsOf.get(p.id)?.join("|");
-    if (key) groups.set(key, [...(groups.get(key) ?? []), p]);
+    if (key) siblings.set(key, [...(siblings.get(key) ?? []), p]);
   }
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const slots = group.map((p) => at.get(p.id)!.x).sort((x, y) => x - y);
-    [...group].sort(byAge).forEach((p, i) => (at.get(p.id)!.x = slots[i]!));
+  for (const y of new Set(boxes.map((b) => b.y))) {
+    const row = boxes.filter((b) => b.y === y).sort((a, b) => a.left - b.left);
+    const lefts = row.map((b) => b.left);
+    for (const group of siblings.values()) {
+      // "around.people" is oldest first, so "group" is too.
+      const theirs = [...new Set(group.map((p) => row.find((b) => b.unit.includes(p))))].filter((b) => b !== undefined);
+      const places = theirs.map((b) => row.indexOf(b)).sort((a, b) => a - b);
+      places.forEach((place, i) => (row[place] = theirs[i]!));
+    }
+    // Couples differ in width, so the row is packed again without overlaps.
+    let free = -Infinity;
+    row.forEach((b, i) => {
+      b.left = Math.max(lefts[i]!, free);
+      free = b.left + b.width + SIBLING_GAP;
+    });
   }
-  const hasParentLink = (id: string) => around.links.some((l) => l.kind === "parent" && (l.parentId === id || l.childId === id));
-  for (const l of around.links) {
-    if (l.kind !== "spouse") continue;
-    const a = at.get(l.a)!;
-    const b = at.get(l.b)!;
-    if (a.y === b.y) continue;
-    // Move the spouse whose row isn't fixed by a parent link (never the center) onto the
-    // partner's row, to the right of everyone already on that row.
-    const moveB = l.b !== centerId && (!hasParentLink(l.b) || l.a === centerId);
-    const [moving, partner] = moveB ? [b, a] : [a, b];
-    const rowRight = Math.max(...[...at.values()].filter((p) => p !== moving && p.y === partner.y).map((p) => p.x));
-    moving.y = partner.y;
-    moving.x = rowRight + NODE_WIDTH + 40;
+  const at = new Map(
+    boxes.flatMap((b) => b.unit.map((p, i) => [p.id, { x: b.left + i * (NODE_WIDTH + COUPLE_GAP) + NODE_WIDTH / 2, y: b.y }] as const)),
+  );
+
+  // Families whose children share a row turn their lines at different heights, so that one
+  // family's line never runs into another's and reads as the same parents.
+  const families = new Map<number, string[]>();
+  for (const [id, parents] of [...parentsOf].sort(([a], [b]) => at.get(a)!.x - at.get(b)!.x)) {
+    const row = families.get(at.get(id)!.y) ?? [];
+    const key = parents.join("|");
+    if (!row.includes(key)) families.set(at.get(id)!.y, [...row, key]);
   }
+  /** Where along a parent line it turns sideways, as React Flow's 0-to-1 "stepPosition". */
+  const turnAt = (parentId: string, childId: string) => {
+    const row = families.get(at.get(childId)!.y)!;
+    const aboveChild = row.length === 1 ? 32 : 14 + (36 * row.indexOf(parentsOf.get(childId)!.join("|"))) / (row.length - 1);
+    const height = at.get(childId)!.y - at.get(parentId)!.y - NODE_HEIGHT;
+    return (height - aboveChild - LINE_STUB) / (height - 2 * LINE_STUB);
+  };
 
   const byId = new Map(around.people.map((p) => [p.id, p]));
   const nodes: PersonNode[] = around.people.map((person) => {
@@ -173,6 +244,7 @@ function layout(
           sourceHandle: "b", // a parent line runs from the parent's bottom to the child's top
           targetHandle: "t",
           type: "smoothstep",
+          pathOptions: { offset: LINE_STUB, stepPosition: turnAt(l.parentId, l.childId) },
           ariaLabel: `${name(l.parentId)} is the ${l.role} of ${name(l.childId)}`,
           selectable: false,
         }
@@ -211,8 +283,10 @@ export function TreeCanvas(props: {
   loading: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
+  /** After "Expand all" the view fits everyone instead of the center alone. */
+  fitAll: boolean;
 }) {
-  const { around, centerId, expanded, loading, onToggle, onViewDetails } = props;
+  const { around, centerId, expanded, loading, onToggle, onViewDetails, fitAll } = props;
   const { nodes, edges } = useMemo(
     () => layout(around, centerId, expanded, loading, onToggle, onViewDetails),
     [around, centerId, expanded, loading, onToggle, onViewDetails],
@@ -223,7 +297,7 @@ export function TreeCanvas(props: {
         {/* 6.1: on load, the view fits the center person alone at a set zoom, which puts them in the middle. */}
         <ReactFlow
           fitView
-          fitViewOptions={{ nodes: [{ id: centerId }], minZoom: 0.85, maxZoom: 0.85 }}
+          fitViewOptions={fitAll ? { maxZoom: 0.85 } : { nodes: [{ id: centerId }], minZoom: 0.85, maxZoom: 0.85 }}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}

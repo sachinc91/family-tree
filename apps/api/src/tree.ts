@@ -112,6 +112,50 @@ export async function getAround(c: Context<AppEnv>) {
 }
 
 /**
+ * GET /api/people/{id}/family: everyone joined to this person by any chain of parent, child
+ * or spouse links, for "Expand all". Whole tables are read and walked here, because D1 caps
+ * the number of values one query can be given.
+ */
+export async function getFamily(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const id = c.req.param("id")!;
+  const today = todayFromQuery(c.req.query("today"));
+
+  const rows = await db.select().from(people).where(isNull(people.deletedAt));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  if (!byId.has(id)) return c.body(null, 404);
+  const marriages = await db.select().from(spouseLinks);
+
+  // A deleted person is not in byId, so nothing is joined through them (2.5, 5.4).
+  const next = new Map<string, string[]>();
+  const join = (a: string, b: string) => {
+    if (!byId.has(a) || !byId.has(b)) return;
+    next.set(a, [...(next.get(a) ?? []), b]);
+    next.set(b, [...(next.get(b) ?? []), a]);
+  };
+  for (const r of rows) {
+    if (r.fatherId) join(r.id, r.fatherId);
+    if (r.motherId) join(r.id, r.motherId);
+  }
+  for (const m of marriages) join(m.personA, m.personB);
+
+  // A Set visits what is added to it while it is being walked.
+  const found = new Set([id]);
+  for (const one of found) for (const other of next.get(one) ?? []) found.add(other);
+
+  const family = [...found].map((f) => byId.get(f)!);
+  const links: TreeLink[] = [];
+  for (const row of family) {
+    if (row.fatherId && found.has(row.fatherId)) links.push({ kind: "parent", role: "father", parentId: row.fatherId, childId: row.id });
+    if (row.motherId && found.has(row.motherId)) links.push({ kind: "parent", role: "mother", parentId: row.motherId, childId: row.id });
+  }
+  for (const m of marriages) {
+    if (found.has(m.personA) && found.has(m.personB)) links.push({ kind: "spouse", a: m.personA, b: m.personB, status: m.status });
+  }
+  return c.json({ people: family.map((r) => summaryOf(r, today)), links });
+}
+
+/**
  * GET /api/people?search= (8.2): any part of the full name, ignoring case and outer spaces,
  * A–Z by full name. Each result is a PersonSummary: name, the 6.2 line and the photo.
  * Deleted people are never returned (5.3, from UOW-15).

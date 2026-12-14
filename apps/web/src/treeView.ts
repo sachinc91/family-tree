@@ -44,6 +44,51 @@ export function visibleTree(centerId: string, expanded: ReadonlySet<string>, aro
   return { people: [...people.values()], links: [...links.values()], working };
 }
 
+/**
+ * What expanding each person would fetch (6.3.1: parents, spouses, siblings and children),
+ * worked out from the whole family, so "Expand all" needs no request per person.
+ */
+export function aroundEach(family: Around): Map<string, Around> {
+  const byId = new Map(family.people.map((p) => [p.id, p]));
+  const parents = new Map<string, string[]>();
+  const children = new Map<string, string[]>();
+  const spouses = new Map<string, string[]>();
+  const touching = new Map<string, TreeLink[]>();
+  const add = <T>(map: Map<string, T[]>, key: string, value: T) => {
+    const list = map.get(key);
+    if (list) list.push(value);
+    else map.set(key, [value]);
+  };
+  for (const l of family.links) {
+    if (l.kind === "parent") {
+      add(parents, l.childId, l.parentId);
+      add(children, l.parentId, l.childId);
+      add(touching, l.childId, l);
+      add(touching, l.parentId, l);
+    } else {
+      add(spouses, l.a, l.b);
+      add(spouses, l.b, l.a);
+      add(touching, l.a, l);
+      add(touching, l.b, l);
+    }
+  }
+  return new Map(
+    family.people.map((p) => {
+      const mine = parents.get(p.id) ?? [];
+      const ids = new Set([
+        p.id,
+        ...mine,
+        ...mine.flatMap((parent) => children.get(parent) ?? []),
+        ...(children.get(p.id) ?? []),
+        ...(spouses.get(p.id) ?? []),
+      ]);
+      // visibleTree keeps only lines between people on screen, and draws each once.
+      const links = [...ids].flatMap((id) => touching.get(id) ?? []);
+      return [p.id, { people: [...ids].map((id) => byId.get(id)!), links }];
+    }),
+  );
+}
+
 type Birth = TreePerson["birthDate"];
 
 /** 6.6.5: oldest first; no date last; dates that can't be told apart are a tie; ties by name. */

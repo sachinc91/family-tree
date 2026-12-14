@@ -291,6 +291,13 @@ export async function fetchAround(id: string): Promise<Around | null> {
   return (await response.json()) as Around;
 }
 
+/** GET /api/people/{id}/family: everyone connected to the person, for "Expand all". */
+export async function fetchFamily(id: string): Promise<Around> {
+  const response = await fetch(`/api/people/${encodeURIComponent(id)}/family?today=${todayParam()}`);
+  if (!response.ok) throw new Error(`GET /api/people/${id}/family failed with ${response.status}`);
+  return (await response.json()) as Around;
+}
+
 /** POST /api/people (no id) or PUT /api/people/{id}. A 422 carries every broken rule (2.10). */
 export async function savePerson(id: string | null, fields: PersonFields): Promise<SaveResult> {
   const body = {

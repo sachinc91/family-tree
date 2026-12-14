@@ -115,6 +115,51 @@ test.describe("AC-ft-199 | 6.3.5 | SC-14 | happy — the center starts expanded"
 });
 
 // ---------------------------------------------------------------------------------------
+// "Expand all" (asked for by the owner, 2026-12-15). Not an AC.
+// ---------------------------------------------------------------------------------------
+
+test.describe("expand all | 6.3 | everyone connected to the center", () => {
+  test("shows relatives at any distance, spouses and in-laws, then collapses back", async ({ page }) => {
+    const { gopal } = await theMehtaFamily(page);
+    const hari = await createThroughApi(page, { fullName: "Hari Mehta", gender: "MALE" });
+    await updateThroughApi(page, gopal, { father: { id: hari, fullName: "Hari Mehta" } });
+    // Arun's wife and her father: an in-law two links away from anyone the center shows.
+    const mohan = await createThroughApi(page, { fullName: "Mohan Shah", gender: "MALE" });
+    const priya = await createThroughApi(page, { fullName: "Priya Shah", gender: "FEMALE", father: { id: mohan } });
+    await setSpousesThroughApi(page, ARUN.id, [{ id: priya, status: "CURRENT" }]);
+    await createThroughApi(page, { fullName: "Nobody Linked", gender: "MALE" });
+    await openTreeOn(page, ARUN.id);
+    await expect(treeNode(page, "Mohan Shah")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Expand all" }).click();
+
+    for (const name of ["Hari Mehta", "Gopal Mehta", "Kamala Mehta", RAVI.fullName, SITA.fullName, "Priya Shah", "Mohan Shah"]) {
+      await expect(treeNode(page, name)).toHaveCount(1);
+    }
+    await expect(allNodes(page)).toHaveCount(10); // not the unlinked person
+    await expect(expandButton(page, RAVI.fullName)).toHaveCount(0);
+    await expect(spouseLineBetween(page, ARUN.fullName, "Priya Shah")).toHaveCount(1);
+    // Each wife is directly beside her husband, with nobody in between. Retried, because the
+    // view is still being fitted when the cards first appear.
+    for (const [husband, wife] of [[ARUN.fullName, "Priya Shah"], [RAVI.fullName, SITA.fullName]]) {
+      await expect(async () => {
+        const left = (await treeNode(page, husband!).boundingBox())!;
+        const right = (await treeNode(page, wife!).boundingBox())!;
+        expect(right.y).toBeCloseTo(left.y, 0);
+        expect(right.x).toBeGreaterThan(left.x + left.width);
+        expect(right.x - (left.x + left.width)).toBeLessThan(left.width / 2);
+      }).toPass({ timeout: 5000 });
+    }
+
+    await page.getByRole("button", { name: "Collapse all" }).click();
+
+    await expect(treeNode(page, "Mohan Shah")).toHaveCount(0);
+    await expect(treeNode(page, "Gopal Mehta")).toHaveCount(0);
+    await expect(treeNode(page, "Priya Shah")).toHaveCount(1); // Arun is still expanded
+  });
+});
+
+// ---------------------------------------------------------------------------------------
 // Regressions found on the live site (2026-12-14): a press that did nothing. Not ACs.
 // ---------------------------------------------------------------------------------------
 
