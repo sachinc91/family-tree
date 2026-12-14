@@ -3,6 +3,7 @@ import { fetchDetails, fetchPerson, NO_DATE, savePerson, type DateBoxes, type Fi
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Logo } from "./Icons.tsx";
 import { DateInput, Messages } from "./FormParts.tsx";
+import { MarathiName, saveDraftSpellings } from "./MarathiName.tsx";
 import { ParentField } from "./ParentField.tsx";
 import { PhotoSection } from "./PhotoSection.tsx";
 import { SpouseList } from "./SpouseList.tsx";
@@ -90,8 +91,10 @@ export function PersonForm({
     setErrors([]);
     try {
       const result = await savePerson(id, toSave);
-      if (result.ok) onSaved({ id: result.id, storyShortened: result.storyShortened });
-      else if ("conflict" in result) setConflict(result.conflict);
+      if (result.ok) {
+        await saveDraftSpellings();
+        onSaved({ id: result.id, storyShortened: result.storyShortened });
+      } else if ("conflict" in result) setConflict(result.conflict);
       else setErrors(result.errors);
     } finally {
       setBusy(false);
@@ -148,8 +151,14 @@ export function PersonForm({
         <h2 className="card-title mb-0">Basics</h2>
         <div className="flex flex-col gap-1">
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextInput label="First name" required value={fields.firstName} onChange={setText("firstName")} messages={messagesFor("firstName")} />
-            <TextInput label="Last name" required value={fields.lastName} onChange={setText("lastName")} messages={messagesFor("lastName")} />
+            <div className="flex flex-col gap-2">
+              <TextInput label="First name" required value={fields.firstName} onChange={setText("firstName")} messages={messagesFor("firstName")} />
+              <MarathiName english={fields.firstName} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <TextInput label="Last name" required value={fields.lastName} onChange={setText("lastName")} messages={messagesFor("lastName")} />
+              <MarathiName english={fields.lastName} />
+            </div>
           </div>
           <span className="hint">The middle name is added from the father, or from the husband for a married woman.</span>
         </div>

@@ -18,6 +18,9 @@ test.beforeEach(async ({ page }) => {
   await signInAsAdmin(page);
 });
 
+const spellings = async (page: Page) =>
+  (await (await page.request.get("/api/name-words")).json()) as { word: string; marathi: string | null; checked: boolean }[];
+
 /** A device where no language has been chosen yet. */
 async function forgetLanguage(page: Page) {
   await page.evaluate(() => localStorage.removeItem("language"));
@@ -41,6 +44,37 @@ test("names show in Marathi until English is chosen, and the choice is kept", as
 
   await page.reload();
   await expect(page.getByLabel("Language")).toHaveValue("en");
+});
+
+test("saving a person saves the Marathi typed in the form as checked", async ({ page }) => {
+  runSql("INSERT INTO name_words (english, marathi) VALUES ('neel', 'नील');");
+  await forgetLanguage(page);
+  await page.goto("/people/new");
+  await page.getByLabel("First name").first().fill("Neel");
+  await page.getByLabel("Last name").first().fill("Mehta");
+  await page.getByRole("radio", { name: "Male", exact: true }).check();
+  await expect(page.getByLabel("Neel in Marathi")).toHaveValue("नील");
+  await expect(page.getByLabel("Mehta in Marathi")).toHaveValue("मेहता");
+
+  await page.getByLabel("Neel in Marathi").fill("निल");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(treeNode(page, "निल मेहता")).toBeVisible();
+  expect(await spellings(page)).toContainEqual({ word: "neel", marathi: "निल", checked: true });
+});
+
+test("Check spellings lists the unchecked words and confirms them together", async ({ page }) => {
+  await forgetLanguage(page);
+  await openTreeOn(page, ARUN.id);
+  await page.getByRole("button", { name: "Check spellings" }).click();
+
+  await page.getByLabel("Mehta in Marathi").fill("महेता");
+  await page.getByRole("button", { name: "Save all as checked" }).click();
+
+  await expect(page.getByText("Every spelling has been checked.")).toBeVisible();
+  const saved = await spellings(page);
+  expect(saved.every((w) => w.checked)).toBe(true);
+  expect(saved).toContainEqual({ word: "mehta", marathi: "महेता", checked: true });
 });
 
 test("a corrected word is saved and used wherever that word appears", async ({ page }) => {

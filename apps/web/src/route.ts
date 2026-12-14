@@ -5,17 +5,20 @@ import { useEffect, useState } from "react";
  * - "/"                → the tree (centered on the own record once UOW-16 adds it)
  * - "/tree/<id>"       → the tree centered on that person (6.1, 6.7)
  * - "/people/new"      → Add person
+ * - "/spellings"       → Check spellings (8.3)
  * - "/people/<id>"     → that person's full record ("View details", 6.4)
  * - "/people/<id>/edit"→ Edit person
  */
 export type Route =
   | { screen: "tree"; centerId: string | null }
   | { screen: "add" }
+  | { screen: "spellings" }
   | { screen: "details"; id: string }
   | { screen: "edit"; id: string };
 
 export function parseRoute(pathname: string): Route {
   if (pathname === "/people/new") return { screen: "add" };
+  if (pathname === "/spellings") return { screen: "spellings" };
   const edit = /^\/people\/([^/]+)\/edit$/.exec(pathname);
   if (edit) return { screen: "edit", id: decodeURIComponent(edit[1]!) };
   const details = /^\/people\/([^/]+)$/.exec(pathname);
@@ -27,6 +30,7 @@ export function parseRoute(pathname: string): Route {
 
 export function pathFor(route: Route): string {
   if (route.screen === "add") return "/people/new";
+  if (route.screen === "spellings") return "/spellings";
   if (route.screen === "edit") return `/people/${encodeURIComponent(route.id)}/edit`;
   if (route.screen === "details") return `/people/${encodeURIComponent(route.id)}`;
   return route.centerId ? `/tree/${encodeURIComponent(route.centerId)}` : "/";

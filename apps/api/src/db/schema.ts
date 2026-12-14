@@ -72,6 +72,8 @@ export const sessions = sqliteTable("sessions", {
 export const nameWords = sqliteTable("name_words", {
   english: text("english").primaryKey(),
   marathi: text("marathi").notNull(),
+  /** 1 once the admin has looked at it. A number, so a backup copy restores as it is. */
+  checked: integer("checked").notNull().default(0),
   updatedAt: text("updated_at").$defaultFn(() => new Date().toISOString()),
 });
 

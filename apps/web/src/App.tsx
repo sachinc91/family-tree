@@ -6,6 +6,7 @@ import { DetailsScreen } from "./DetailsScreen.tsx";
 import { PersonForm, type SavedNotice } from "./PersonForm.tsx";
 import { useRoute } from "./route.ts";
 import { SignInScreen } from "./SignInScreen.tsx";
+import { SpellingsScreen } from "./SpellingsScreen.tsx";
 import { TreeScreen } from "./TreeScreen.tsx";
 
 /** 1.8.2: shown after a save that cut the story; no notice otherwise. */
@@ -54,6 +55,7 @@ export function App() {
   if (route.screen === "edit") {
     return <PersonForm key={route.id} id={route.id} onSaved={onSaved} onCancel={onCancel} />;
   }
+  if (route.screen === "spellings") return <SpellingsScreen onBack={() => go({ screen: "tree", centerId: null })} />;
   if (route.screen === "details") {
     const { id } = route;
     return (
@@ -83,6 +85,10 @@ export function App() {
       onSelectPerson={(id) => {
         setNotice(null);
         go({ screen: "tree", centerId: id });
+      }}
+      onCheckSpellings={() => {
+        setNotice(null);
+        go({ screen: "spellings" });
       }}
       onViewDetails={(id) => {
         setNotice(null);

@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar.tsx";
 import { DateInput } from "./FormParts.tsx";
 import { IconX } from "./Icons.tsx";
 import { useShownName } from "./language.tsx";
+import { MarathiName } from "./MarathiName.tsx";
 
 /**
  * The Father or Mother part of the Add / Edit form (§8.1, 3.1).
@@ -76,10 +77,13 @@ export function NewPerson(props: {
             ["lastName", "New person's last name"],
           ] as const
         ).map(([field, label]) => (
-          <label key={field} className="flex flex-col gap-1.5">
-            <span className="label">{label}</span>
-            <input value={value[field]} onChange={(e) => onChange({ ...value, [field]: e.target.value })} className="input" />
-          </label>
+          <div key={field} className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="label">{label}</span>
+              <input value={value[field]} onChange={(e) => onChange({ ...value, [field]: e.target.value })} className="input" />
+            </label>
+            <MarathiName english={value[field]} />
+          </div>
         ))}
       </div>
       <div>

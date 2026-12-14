@@ -31,7 +31,7 @@ const COLUMNS = {
   },
   spouseLinks: { personA: "person_a", personB: "person_b", status: "status", marriageYear: "marriage_year", marriageMonth: "marriage_month", marriageDay: "marriage_day" },
   photos: { id: "id", personId: "person_id", objectKey: "object_key", width: "width", height: "height", bytes: "bytes", createdAt: "created_at" },
-  nameWords: { english: "english", marathi: "marathi", updatedAt: "updated_at" },
+  nameWords: { english: "english", marathi: "marathi", checked: "checked", updatedAt: "updated_at" },
   admin: { username: "username", passwordHash: "password_hash", ownPersonId: "own_person_id" },
 } as const;
 
@@ -68,7 +68,7 @@ export function sqlForRestore(backup: Backup): string {
     ...insertsFor("people", COLUMNS.people, (backup.people ?? []).map(withNameParts)),
     ...insertsFor("spouse_links", COLUMNS.spouseLinks, backup.spouseLinks ?? []),
     ...insertsFor("photos", COLUMNS.photos, backup.photos ?? []),
-    ...insertsFor("name_words", COLUMNS.nameWords, backup.nameWords ?? []),
+    ...insertsFor("name_words", COLUMNS.nameWords, (backup.nameWords ?? []).map((row) => ({ checked: 0, ...row }))),
     ...insertsFor("admin", COLUMNS.admin, backup.admin ?? []),
     "",
   ].join("\n");

@@ -57,9 +57,35 @@ async function ask() {
   asking = false;
 }
 
-export async function suggestSpellings(word: string): Promise<string[]> {
+export type SavedWord = { marathi: string; checked: boolean };
+
+/** What is saved for a word and the other ways of spelling it, without saving a guess. */
+export async function lookUpWord(word: string): Promise<{ saved: SavedWord | null; options: string[] }> {
   const response = await fetch(`/api/name-words/${encodeURIComponent(word)}`);
-  return response.ok ? ((await response.json()) as { options: string[] }).options : [];
+  return response.ok ? ((await response.json()) as { saved: SavedWord | null; options: string[] }) : { saved: null, options: [] };
+}
+
+export async function suggestSpellings(word: string): Promise<string[]> {
+  return (await lookUpWord(word)).options;
+}
+
+export async function fetchSpellings(): Promise<{ word: string; marathi: string | null; checked: boolean }[]> {
+  const response = await fetch("/api/name-words");
+  if (!response.ok) throw new Error(`GET /api/name-words failed with ${response.status}`);
+  return (await response.json()) as { word: string; marathi: string | null; checked: boolean }[];
+}
+
+/** Saves several words as checked; false when they weren't accepted. */
+export async function saveSpellings(words: Record<string, string>): Promise<boolean> {
+  const response = await fetch("/api/name-words", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ words }),
+  });
+  if (!response.ok) return false;
+  for (const [word, marathi] of Object.entries(words)) spellings.set(word, marathi);
+  changed();
+  return true;
 }
 
 /** Saves a corrected word and shows it everywhere; false when it wasn't accepted. */

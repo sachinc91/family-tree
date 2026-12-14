@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAround, fetchFamily, signOut, type Around } from "./api.ts";
 import { IconMinus, IconPlus, IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
-import { LanguageSelect, useShownName } from "./language.tsx";
+import { LanguageSelect, useLanguage, useShownName } from "./language.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { TreeCanvas } from "./TreeCanvas.tsx";
 import { aroundEach, visibleTree } from "./treeView.ts";
@@ -27,10 +27,12 @@ export function TreeScreen(props: {
   onAddPerson: () => void;
   onViewDetails: (id: string) => void;
   onSelectPerson: (id: string) => void;
+  onCheckSpellings: () => void;
 }) {
-  const { notice, centerId, onAddPerson, onViewDetails, onSelectPerson } = props;
+  const { notice, centerId, onAddPerson, onViewDetails, onSelectPerson, onCheckSpellings } = props;
   const queryClient = useQueryClient();
   const shown = useShownName();
+  const { language } = useLanguage();
   const [busy, setBusy] = useState(false);
   // 6.3.5: the center starts expanded. Expanding a node fetches one more generation (6.3.1);
   // a different center starts again from just the center. The center is always fetched, so it
@@ -155,6 +157,11 @@ export function TreeScreen(props: {
       <main data-testid="tree-screen" className="relative flex-1 bg-bg">
         {centerGone && <p className="p-6 text-center text-ink-2">This person no longer exists.</p>}
         {centerId === null && <EmptyTree />}
+        {language === "mr" && (
+          <button type="button" onClick={onCheckSpellings} className="btn absolute top-3 left-3 z-10 bg-surface shadow-card">
+            Check spellings
+          </button>
+        )}
         {tree && !centerGone && (
           <button
             type="button"

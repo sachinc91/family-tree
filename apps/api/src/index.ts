@@ -5,7 +5,7 @@ import { runWeeklyBackup } from "./backup.ts";
 import { requireSession, sameSiteOnly, signIn, signOut } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
 import { getMe, putMe } from "./me.ts";
-import { findNameWords, saveNameWord, suggestNameWord } from "./nameWords.ts";
+import { findNameWords, listNameWords, saveNameWord, saveNameWords, suggestNameWord } from "./nameWords.ts";
 import { addPhoto, deletePhoto, getPhotoFile, setProfilePhoto } from "./photos.ts";
 import { addPerson, deletePerson, editPerson, getPerson } from "./people.ts";
 import { getAround, getFamily, searchPeople } from "./tree.ts";
@@ -22,7 +22,9 @@ app.delete("/api/session", signOut);
 app.get("/api/me", getMe);
 app.put("/api/me", putMe);
 
+app.get("/api/name-words", listNameWords);
 app.post("/api/name-words", findNameWords);
+app.put("/api/name-words", saveNameWords);
 app.get("/api/name-words/:word", suggestNameWord);
 app.put("/api/name-words/:word", saveNameWord);
 
