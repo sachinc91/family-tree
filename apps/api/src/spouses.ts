@@ -10,6 +10,7 @@ import {
   outsideLifetime,
   PERSON_MESSAGES,
   readDate,
+  titleCase,
   SPOUSE_STATUSES,
   type FieldError,
   type Gender,
@@ -18,6 +19,7 @@ import {
   type SpouseStatus,
 } from "@family-tree/shared";
 import { people, spouseLinks } from "./db/schema.ts";
+import { composeName } from "./names.ts";
 
 type Db = ReturnType<typeof drizzle>;
 type PersonRow = typeof people.$inferSelect;
@@ -42,7 +44,7 @@ const dateOf = (y: number | null, m: number | null, d: number | null): PartialDa
 function partnerOf(row: PersonRow): Partner {
   return {
     id: row.id,
-    fullName: row.fullName,
+    fullName: titleCase(row.fullName),
     gender: row.gender,
     birthDate: dateOf(row.birthYear, row.birthMonth, row.birthDay),
     deathDate: dateOf(row.deathYear, row.deathMonth, row.deathDay),
@@ -69,8 +71,8 @@ export async function readSpouses(db: Db, input: Record<string, unknown>): Promi
       if (!checked.ok) {
         for (const e of checked.errors) errors.push({ field, message: e.message });
       } else {
-        const { fullName, gender, birthDate } = checked.value;
-        partner = { id: crypto.randomUUID(), fullName, gender, birthDate, deathDate: null, fatherId: null, motherId: null, create: checked.value };
+        const { firstName, lastName, gender, birthDate } = checked.value;
+        partner = { id: crypto.randomUUID(), fullName: titleCase(composeName(firstName, null, lastName)), gender, birthDate, deathDate: null, fatherId: null, motherId: null, create: checked.value };
       }
     } else if (typeof who.id === "string") {
       const [row] = await db.select().from(people).where(and(eq(people.id, who.id), isNull(people.deletedAt))).limit(1);
@@ -186,6 +188,7 @@ export function spouseStatements(db: Db, personId: string, spouses: SpouseChoice
       return db.insert(people).values({
         id: partner.id,
         ...fields,
+        fullName: composeName(fields.firstName, null, fields.lastName), // stored as typed
         birthYear: birthDate?.year ?? null,
         birthMonth: birthDate?.month ?? null,
         birthDay: birthDate?.day ?? null,
@@ -217,10 +220,10 @@ export async function spousesOf(db: Db, personId: string) {
   const result = [];
   for (const link of links) {
     const otherId = link.personA === personId ? link.personB : link.personA;
-    const [other] = await db.select({ id: people.id, fullName: people.fullName }).from(people).where(and(eq(people.id, otherId), isNull(people.deletedAt))).limit(1);
+    const [other] = await db.select({ id: people.id, fullName: people.fullName, lastName: people.lastName }).from(people).where(and(eq(people.id, otherId), isNull(people.deletedAt))).limit(1);
     if (!other) continue;
     result.push({
-      person: other,
+      person: { ...other, fullName: titleCase(other.fullName) },
       status: link.status,
       marriageDate: dateOf(link.marriageYear, link.marriageMonth, link.marriageDay),
     });

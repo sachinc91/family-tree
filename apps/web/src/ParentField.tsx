@@ -9,7 +9,7 @@ import { IconX } from "./Icons.tsx";
  *
  * What shows, and when:
  * - a parent is set (existing, 3.1): their name and "Remove" (3.3, 3.5: no confirmation)
- * - a new parent is being created (3.1): their full name and gender boxes, and "Remove"
+ * - a new parent is being created (3.1): their name and gender boxes, and "Remove"
  * - no parent (unknown, 2.1): a search box (3.7, following 8.2) and "Create a new person".
  *   Results show only once something is typed; "No people found." when nothing matches (8.2).
  *   Picking a result sets the parent; the rules (2.7–2.9) are checked when the form is saved.
@@ -36,7 +36,7 @@ export function ParentField(props: {
           </div>
         )}
         {value?.kind === "new" && <NewPerson id={id} value={value} onChange={onChange} />}
-        {value === null && <Picker onPick={(p) => onChange({ kind: "existing", id: p.id, fullName: p.fullName })} onCreate={() => onChange({ kind: "new", fullName: "", gender: null, birthDate: NO_DATE })} />}
+        {value === null && <Picker onPick={(p) => onChange({ kind: "existing", id: p.id, fullName: p.fullName, lastName: p.lastName })} onCreate={() => onChange({ kind: "new", firstName: "", lastName: "", gender: null, birthDate: NO_DATE })} />}
       </div>
       {messages.length > 0 && (
         <div className="error-text mt-2">
@@ -67,14 +67,19 @@ export function NewPerson(props: {
   const { id, value, onChange, removable = true } = props;
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-surface-2 p-3">
-      <label className="flex flex-col gap-1.5">
-        <span className="label">New person's full name</span>
-        <input
-          value={value.fullName}
-          onChange={(e) => onChange({ ...value, fullName: e.target.value })}
-          className="input"
-        />
-      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(
+          [
+            ["firstName", "New person's first name"],
+            ["lastName", "New person's last name"],
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field} className="flex flex-col gap-1.5">
+            <span className="label">{label}</span>
+            <input value={value[field]} onChange={(e) => onChange({ ...value, [field]: e.target.value })} className="input" />
+          </label>
+        ))}
+      </div>
       <div>
         <span id={`${id}-new-gender`} className="label">New person's gender</span>
         <div role="radiogroup" aria-labelledby={`${id}-new-gender`} className="mt-1 flex gap-4">

@@ -9,7 +9,7 @@
 //   centered on Arun", until the own record exists (UOW-16).
 import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, resetPeople } from "../fixtures/db.ts";
-import { createThroughApi, openAddPerson, save, setSpousesThroughApi, updateThroughApi } from "../fixtures/person-form.ts";
+import { createThroughApi, openAddPerson, save, setSpousesThroughApi, updateThroughApi, fillName } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { allNodes, openTreeOn, treeNode } from "../fixtures/tree.ts";
 import { ARUN, FORM, SEEDED_PERSON as RAVI, SITA } from "../fixtures/test-data.ts";
@@ -41,7 +41,7 @@ const resultNames = (page: Page) => page.getByTestId("result-name").allTextConte
 test.describe("AC-ft-1 | 1.1, 6.7.1 | SC-1 | happy — adding a person centers the view on them", () => {
   test("AC-ft-1: Asha Rao is saved and the view centers on her node", async ({ page }) => {
     await openAddPerson(page, { signedIn: true });
-    await page.getByLabel(FORM.fullName).fill("Asha Rao");
+    await fillName(page, "Asha Rao");
     await page.getByRole("radio", { name: "Female", exact: true }).check();
     const response = await save(page);
     expect(response.status()).toBe(201);
@@ -118,7 +118,7 @@ test.describe("AC-ft-176 | 6.7.3 | SC-41 | happy — a search result opens with 
     await openTreeOn(page, ARUN.id); // Given the tree is centered on Arun
 
     await search(page, "Ravi Mehta");
-    await page.getByRole("list", { name: "Search results" }).getByRole("button", { name: /Ravi Mehta/ }).click();
+    await page.getByRole("list", { name: "Search results" }).getByRole("button", { name: /avatar Ravi( Gopal)? Mehta/ }).click();
 
     for (const name of ["Ravi Mehta", "Gopal Mehta", "Kamala Mehta", "Sita Mehta", "Arun Mehta", "Meera Mehta", "Kiran Mehta"]) {
       await expect(treeNode(page, name)).toHaveCount(1);

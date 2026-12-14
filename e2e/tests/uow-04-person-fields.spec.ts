@@ -10,6 +10,7 @@
 //   Here they check what this unit owns: the value is saved and comes back exactly as
 //   typed, and nothing typed runs. The node / View details halves belong with those units.
 import { expect, test, type Page } from "@playwright/test";
+import { fillName, expectName, firstNameBox, lastNameBox } from "../fixtures/person-form.ts";
 import { clearSignInFailures, countPeople, resetPeople } from "../fixtures/db.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON } from "../fixtures/test-data.ts";
@@ -34,13 +35,13 @@ function watchDialogs(page: Page): string[] {
 async function openAddPerson(page: Page) {
   await signInAsAdmin(page);
   await page.getByRole("button", { name: FORM.addPersonButton }).click();
-  await expect(page.getByLabel(FORM.fullName)).toBeVisible();
+  await expect(firstNameBox(page)).toBeVisible();
 }
 
 async function openEdit(page: Page, id: string, fullName: string) {
   await signInAsAdmin(page);
   await page.goto(FORM.editPath(id));
-  await expect(page.getByLabel(FORM.fullName)).toHaveValue(fullName);
+  await expectName(page, fullName);
 }
 
 /** Press Save and wait for the API's answer (§11 POST / PUT /api/people), whatever it is. */
@@ -83,7 +84,8 @@ test.describe("AC-ft-2 | 1.1.1 | SC-1 | negative — Add person, gender Male, fu
     await openAddPerson(page);
     await page.getByRole("radio", { name: FORM.male, exact: true }).check();
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.noName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noFirstName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noLastName)).toBeVisible();
     expect(countPeople()).toBe(SEED.length);
   });
 
@@ -91,14 +93,15 @@ test.describe("AC-ft-2 | 1.1.1 | SC-1 | negative — Add person, gender Male, fu
     await openAddPerson(page);
     await page.getByRole("radio", { name: FORM.male, exact: true }).check();
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.noName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noFirstName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noLastName)).toBeVisible();
   });
 });
 
 test.describe('AC-ft-3 | 1.1.1 | SC-1 | negative — Add person, full name "Asha Rao", no gender', () => {
   test("AC-ft-3a: nothing is saved", async ({ page }) => {
     await openAddPerson(page);
-    await page.getByLabel(FORM.fullName).fill("Asha Rao");
+    await fillName(page, "Asha Rao");
     await pressSave(page);
     await expect(message(page, PERSON_MESSAGES.noGender)).toBeVisible();
     expect(countPeople()).toBe(SEED.length);
@@ -106,7 +109,7 @@ test.describe('AC-ft-3 | 1.1.1 | SC-1 | negative — Add person, full name "Asha
 
   test('AC-ft-3b: "Choose a gender." is shown', async ({ page }) => {
     await openAddPerson(page);
-    await page.getByLabel(FORM.fullName).fill("Asha Rao");
+    await fillName(page, "Asha Rao");
     await pressSave(page);
     await expect(message(page, PERSON_MESSAGES.noGender)).toBeVisible();
   });
@@ -116,14 +119,16 @@ test.describe("AC-ft-4 | 1.1.1 | SC-1 | negative — Add person, no full name an
   test("AC-ft-4a: nothing is saved", async ({ page }) => {
     await openAddPerson(page);
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.noName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noFirstName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noLastName)).toBeVisible();
     expect(countPeople()).toBe(SEED.length);
   });
 
   test('AC-ft-4b: both "Enter a full name." and "Choose a gender." are shown', async ({ page }) => {
     await openAddPerson(page);
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.noName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noFirstName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noLastName)).toBeVisible();
     await expect(message(page, PERSON_MESSAGES.noGender)).toBeVisible();
   });
 });
@@ -142,25 +147,29 @@ test.describe("AC-ft-119 | 1.1.2 | SC-35 | negative — full name of three space
   test("AC-ft-119a: nothing is saved", async ({ page }) => {
     await openAddPerson(page);
     await page.getByRole("radio", { name: FORM.male, exact: true }).check();
-    await page.getByLabel(FORM.fullName).fill("   ");
+    await firstNameBox(page).fill("   ");
+    await lastNameBox(page).fill("   ");
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.noName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noFirstName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noLastName)).toBeVisible();
     expect(countPeople()).toBe(SEED.length);
   });
 
   test('AC-ft-119b: "Enter a full name." is shown', async ({ page }) => {
     await openAddPerson(page);
     await page.getByRole("radio", { name: FORM.male, exact: true }).check();
-    await page.getByLabel(FORM.fullName).fill("   ");
+    await firstNameBox(page).fill("   ");
+    await lastNameBox(page).fill("   ");
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.noName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noFirstName)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.noLastName)).toBeVisible();
   });
 });
 
 test.describe("AC-ft-120 | 1.1.2 | SC-35 | edge — spaces around the full name", () => {
   test('AC-ft-120: "  Asha Rao  " is saved as "Asha Rao"', async ({ page }) => {
     await openAddPerson(page);
-    await page.getByLabel(FORM.fullName).fill("  Asha Rao  ");
+    await fillName(page, "  Asha Rao  ");
     await page.getByRole("radio", { name: FORM.female, exact: true }).check();
     const response = await save(page);
     expect(response.status()).toBe(201);
@@ -172,33 +181,26 @@ test.describe("AC-ft-120 | 1.1.2 | SC-35 | edge — spaces around the full name"
 // ---------------------------------------------------------------------------
 // Maximum lengths (1.1.3)
 
-test.describe("AC-ft-121 / 122 | 1.1.3 | SC-35 — full name length", () => {
-  test("AC-ft-121: a full name of exactly 100 characters is saved with all 100", async ({ page }) => {
-    const name = "A".repeat(100);
+test.describe("AC-ft-121 / 122 | 1.1.3 | SC-35 — name lengths", () => {
+  test("AC-ft-121: first and last names of exactly 50 characters are saved in full", async ({ page }) => {
+    const [first, last] = ["A" + "a".repeat(49), "B" + "b".repeat(49)];
     await openAddPerson(page);
     await page.getByRole("radio", { name: FORM.female, exact: true }).check();
-    await page.getByLabel(FORM.fullName).fill(name);
+    await fillName(page, `${first} ${last}`);
     const response = await save(page);
     expect(response.status()).toBe(201);
     const { id } = (await response.json()) as { id: string };
-    expect((await stored(page, id)).fullName).toBe(name);
+    expect((await stored(page, id)).fullName).toBe(`${first} ${last}`);
   });
 
-  test("AC-ft-122a: a full name of 101 characters isn't saved", async ({ page }) => {
+  test("AC-ft-122: names of 51 characters aren't saved, and each box says why", async ({ page }) => {
     await openAddPerson(page);
     await page.getByRole("radio", { name: FORM.female, exact: true }).check();
-    await page.getByLabel(FORM.fullName).fill("A".repeat(101));
+    await fillName(page, `${"A".repeat(51)} ${"B".repeat(51)}`);
     await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.nameTooLong)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.firstNameTooLong)).toBeVisible();
+    await expect(message(page, PERSON_MESSAGES.lastNameTooLong)).toBeVisible();
     expect(countPeople()).toBe(SEED.length);
-  });
-
-  test('AC-ft-122b: "Full name can be up to 100 characters." is shown', async ({ page }) => {
-    await openAddPerson(page);
-    await page.getByRole("radio", { name: FORM.female, exact: true }).check();
-    await page.getByLabel(FORM.fullName).fill("A".repeat(101));
-    await pressSave(page);
-    await expect(message(page, PERSON_MESSAGES.nameTooLong)).toBeVisible();
   });
 });
 
@@ -310,7 +312,7 @@ test.describe("AC-ft-28 | 1.9 | SC-34 | security — markup in a full name (part
   test("AC-ft-28: `<b>Asha</b> Rao` is saved and comes back exactly as typed", async ({ page }) => {
     const dialogs = watchDialogs(page);
     await openAddPerson(page);
-    await page.getByLabel(FORM.fullName).fill("<b>Asha</b> Rao");
+    await fillName(page, "<b>Asha</b> Rao");
     await page.getByRole("radio", { name: FORM.female, exact: true }).check();
     const response = await save(page);
     expect(response.status()).toBe(201);
@@ -318,7 +320,7 @@ test.describe("AC-ft-28 | 1.9 | SC-34 | security — markup in a full name (part
 
     expect((await stored(page, id)).fullName).toBe("<b>Asha</b> Rao");
     await page.goto(FORM.editPath(id));
-    await expect(page.getByLabel(FORM.fullName)).toHaveValue("<b>Asha</b> Rao");
+    await expectName(page, "<b>Asha</b> Rao");
     await expect(page.locator("b")).toHaveCount(0);
     expect(dialogs).toEqual([]);
   });
@@ -387,11 +389,11 @@ test.describe("AC-ft-31 | 1.9 | SC-34 | security — markup in the home address 
 test.describe("AC-ft-75 | 4.1 | — | end-to-end — renaming Arun (partial: the node in UOW-10)", () => {
   test('AC-ft-75: after saving "Arun K. Mehta", his record has the new name', async ({ page }) => {
     await openEdit(page, ARUN.id, ARUN.fullName);
-    await page.getByLabel(FORM.fullName).fill("Arun K. Mehta");
+    await fillName(page, "Arun K. Mehta");
     expect((await save(page)).status()).toBe(200);
     expect((await stored(page, ARUN.id)).fullName).toBe("Arun K. Mehta");
     await page.goto(FORM.editPath(ARUN.id));
-    await expect(page.getByLabel(FORM.fullName)).toHaveValue("Arun K. Mehta");
+    await expectName(page, "Arun K. Mehta");
   });
 });
 

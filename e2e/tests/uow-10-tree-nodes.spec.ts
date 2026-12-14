@@ -19,7 +19,7 @@ import { clearSignInFailures, resetPeople } from "../fixtures/db.ts";
 import { createThroughApi, setSpousesThroughApi, updateThroughApi, type PartialDate } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { allNodes, openTreeOn, spouseLineBetween, treeLine, treeNode } from "../fixtures/tree.ts";
-import { ARUN, SEEDED_PERSON as RAVI, SITA, TREE } from "../fixtures/test-data.ts";
+import { ARUN, SEEDED_PERSON as RAVI, SITA, TREE, named } from "../fixtures/test-data.ts";
 
 test.beforeEach(async ({ page }) => {
   clearSignInFailures();
@@ -217,7 +217,7 @@ test.describe("AC-ft-98 | 6.4 | SC-33 | happy — View details opens the full re
     await openTreeOn(page, ARUN.id);
     await treeNode(page, ARUN.fullName).getByRole("button", { name: TREE.viewDetails, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/people/${ARUN.id}$`));
-    await expect(page.getByRole("heading", { name: ARUN.fullName, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: named(ARUN.fullName) })).toBeVisible();
   });
 });
 
@@ -235,7 +235,7 @@ test.describe("AC-ft-147 | 6.4 | SC-33 | negative — clicking elsewhere on a no
     const before = await allNodes(page).count();
 
     await ravi.getByRole("img").click();
-    await ravi.getByText(RAVI.fullName, { exact: true }).click();
+    await ravi.getByText(named(RAVI.fullName)).click();
 
     // No record opens and nothing expands.
     await expect(page).toHaveURL(url);

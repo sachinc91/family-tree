@@ -55,6 +55,11 @@ describe("§7.6.4 a backup can be loaded into an empty database", () => {
     expect(sql).toContain("'admin', 'pbkdf2$fake', 'p2'");
   });
 
+  it("a copy made before names were split gets its first and last name from the full name", () => {
+    const sql = sqlForRestore(backup);
+    expect(sql).toContain("'Ravi Mehta', 'Ravi', 'Mehta'");
+  });
+
   it("a quote in a story can't break the SQL", () => {
     const sql = sqlForRestore({ ...backup, people: [{ ...backup.people[0]!, story: "O'Brien's tale" }] });
     expect(sql).toContain("'O''Brien''s tale'");

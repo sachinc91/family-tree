@@ -150,7 +150,8 @@ test.describe("AC-ft-178 | 1.11.2 | SC-40 | negative — a new father isn't crea
     await openEdit(page, ARUN.id, ARUN.fullName, { signedIn: true });
     const father = parentField(page, FORM.father);
     await father.getByRole("button", { name: FORM.createNewPerson }).click();
-    await father.getByLabel(FORM.newPersonFullName).fill("Suresh Mehta");
+    await father.getByLabel(FORM.newPersonFirstName).fill("Suresh");
+    await father.getByLabel(FORM.newPersonLastName).fill("Mehta");
     await father.getByRole("radiogroup", { name: FORM.newPersonGender }).getByRole("radio", { name: FORM.male, exact: true }).check();
     const born = father.getByRole("group", { name: FORM.newPersonBirthDate });
     await born.getByLabel(FORM.day).fill("1");

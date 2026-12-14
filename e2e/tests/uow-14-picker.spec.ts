@@ -7,7 +7,7 @@
 // "Today" is the date on the admin's device (2.9.5), so the age test fixes the clock.
 import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, countPeople, resetPeople } from "../fixtures/db.ts";
-import { createThroughApi, fillDate, openAddPerson, openEdit, parentField, save, searchNames, updateThroughApi } from "../fixtures/person-form.ts";
+import { createThroughApi, fillDate, openAddPerson, openEdit, parentField, save, searchNames, updateThroughApi, fillName } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { ARUN, FORM, SEEDED_PERSON as RAVI } from "../fixtures/test-data.ts";
 
@@ -34,7 +34,7 @@ test.describe("AC-ft-200 | 3.6 | SC-9 | happy — the same name is allowed", () 
       void d.dismiss();
     });
     await openAddPerson(page, { signedIn: true });
-    await page.getByLabel(FORM.fullName).fill("Ravi Mehta");
+    await fillName(page, "Ravi Mehta");
     await page.getByRole("radio", { name: "Male", exact: true }).check();
     await fillDate(page, "Birth date", { year: 2015 });
 

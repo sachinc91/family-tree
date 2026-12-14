@@ -16,7 +16,8 @@ export const STORY_MAX = 2000; // 1.8.1
 
 /** The text fields this unit owns, with their 1.1.3 limits and the names used in messages. */
 export const TEXT_FIELDS = {
-  fullName: { label: "Full name", max: 100 },
+  firstName: { label: "First name", max: 50 },
+  lastName: { label: "Last name", max: 50 },
   contactNumber: { label: "Contact number", max: 20 },
   alternateContactNumber: { label: "Alternate contact number", max: 20 },
   homeAddress: { label: "Home address", max: 500 },
@@ -26,7 +27,8 @@ export type TextField = keyof typeof TEXT_FIELDS;
 
 /** The fields of §11 PersonInput covered so far (UOW-04). Later units add the rest. */
 export type PersonFields = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   gender: Gender;
   birthDate: PartialDate | null;
   status: Status;
@@ -45,6 +47,19 @@ export type CheckResult =
   | { ok: false; errors: FieldError[] };
 
 const CONTACT_NUMBER = /^[0-9 +\-()]*$/; // 1.1.4: digits, spaces and + - ( ) only
+
+/**
+ * A name as it is shown: each part starts with a capital (Owner, 2026-12-14). A part typed all
+ * in one case ("ravi", "RAVI") has the rest lowered; mixed case ("McDonald") is left alone. The
+ * stored name stays exactly as typed.
+ */
+export function titleCase(name: string): string {
+  return name.replace(/[^\s\-']+/g, (part) => {
+    const oneCase = part === part.toLowerCase() || part === part.toUpperCase();
+    const rest = part.slice(1);
+    return part.charAt(0).toUpperCase() + (oneCase ? rest.toLowerCase() : rest);
+  });
+}
 
 /** 1.1.3: "{Field name} can be up to {n} characters.", with the number written as 2,000. */
 export function tooLongMessage(field: TextField): string {
@@ -113,8 +128,9 @@ export function checkPersonFields(input: Record<string, unknown>, today?: Partia
     (Object.keys(TEXT_FIELDS) as TextField[]).map((field) => [field, clean(input[field])]),
   ) as Record<TextField, string | null>;
 
-  // 1.1, 1.1.1: full name and gender are required.
-  if (values.fullName === null) errors.push({ field: "fullName", message: PERSON_MESSAGES.noName });
+  // 1.1, 1.1.1: first name, last name and gender are required.
+  if (values.firstName === null) errors.push({ field: "firstName", message: PERSON_MESSAGES.noFirstName });
+  if (values.lastName === null) errors.push({ field: "lastName", message: PERSON_MESSAGES.noLastName });
   const gender = GENDERS.find((g) => g === input.gender);
   if (!gender) errors.push({ field: "gender", message: PERSON_MESSAGES.noGender });
 
@@ -166,12 +182,12 @@ export function checkPersonFields(input: Record<string, unknown>, today?: Partia
   const storyShortened = fullStory !== null && fullStory.length > STORY_MAX;
   const story = storyShortened ? fullStory.slice(0, STORY_MAX) : fullStory;
 
-  if (errors.length > 0 || values.fullName === null || !gender || birthDate === undefined || sentDeathDate === undefined) {
+  if (errors.length > 0 || values.firstName === null || values.lastName === null || !gender || birthDate === undefined || sentDeathDate === undefined) {
     return { ok: false, errors };
   }
   return {
     ok: true,
-    value: { ...values, fullName: values.fullName, gender, birthDate, status, deathDate: sentDeathDate, story },
+    value: { ...values, firstName: values.firstName, lastName: values.lastName, gender, birthDate, status, deathDate: sentDeathDate, story },
     storyShortened,
   };
 }

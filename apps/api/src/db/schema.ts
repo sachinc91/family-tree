@@ -20,7 +20,10 @@ export const admin = sqliteTable("admin", {
 
 export const people = sqliteTable("people", {
   id: text("id").primaryKey(),
+  /** Built from the names below; see names.ts. */
   fullName: text("full_name").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
   gender: text("gender", { enum: ["MALE", "FEMALE"] }).notNull(),
   contactNumber: text("contact_number"),
   alternateContactNumber: text("alternate_contact_number"),

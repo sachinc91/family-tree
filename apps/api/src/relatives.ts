@@ -3,7 +3,7 @@
 // deleted (5.4, from UOW-15) isn't listed (6.6.4).
 import { and, eq, isNull, ne, or } from "drizzle-orm";
 import type { drizzle } from "drizzle-orm/d1";
-import type { PartialDate } from "@family-tree/shared";
+import { titleCase, type PartialDate } from "@family-tree/shared";
 import { people, spouseLinks } from "./db/schema.ts";
 
 type Db = ReturnType<typeof drizzle>;
@@ -40,7 +40,7 @@ export async function relativesOf(db: Db, person: PersonRow): Promise<Relative[]
   const one = async (id: string | null) =>
     id ? (await db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).limit(1))[0] : undefined;
   const entry = (label: string, row: PersonRow | undefined): Relative[] =>
-    row ? [{ label, id: row.id, fullName: row.fullName }] : [];
+    row ? [{ label, id: row.id, fullName: titleCase(row.fullName) }] : [];
 
   const father = await one(person.fatherId);
   const mother = await one(person.motherId);

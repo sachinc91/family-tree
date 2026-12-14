@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { TREE } from "./test-data.ts";
+import { named, TREE } from "./test-data.ts";
 
 /**
  * Open the tree centered on one person. Until UOW-16 (own record) and UOW-13 (search),
@@ -12,7 +12,7 @@ export async function openTreeOn(page: Page, id: string) {
 
 /** One person's node (6.2), found by their full name. */
 export function treeNode(page: Page, fullName: string) {
-  return page.getByRole("group", { name: fullName, exact: true });
+  return page.getByRole("group", { name: named(fullName) });
 }
 
 /** Every node on the canvas. */
@@ -22,7 +22,7 @@ export function allNodes(page: Page) {
 
 /** A drawn relationship line, by its accessible name. */
 export function treeLine(page: Page, name: string) {
-  return page.locator(`[aria-label="${name.replace(/"/g, '\\"')}"]`);
+  return page.getByLabel(named(name));
 }
 
 /** The spouse line between two people, whichever way round the pair is named. */

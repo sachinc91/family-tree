@@ -8,6 +8,8 @@ const COLUMNS = {
   people: {
     id: "id",
     fullName: "full_name",
+    firstName: "first_name",
+    lastName: "last_name",
     gender: "gender",
     birthYear: "birth_year",
     birthMonth: "birth_month",
@@ -48,6 +50,13 @@ function insertsFor(table: string, columns: Record<string, string>, rows: Row[])
   });
 }
 
+/** A copy made before names were split has only the full name: its first and last words. */
+function withNameParts(row: Row): Row {
+  if (typeof row.firstName === "string") return row;
+  const words = String(row.fullName ?? "").trim().split(/\s+/);
+  return { ...row, firstName: words[0] ?? "", lastName: words.length > 1 ? words[words.length - 1]! : "" };
+}
+
 /**
  * The SQL that puts a backup into an empty database: people first, because links and photos
  * point at them, and the admin row last.
@@ -55,7 +64,7 @@ function insertsFor(table: string, columns: Record<string, string>, rows: Row[])
 export function sqlForRestore(backup: Backup): string {
   return [
     `-- Restored from the backup made at ${backup.madeAt}`,
-    ...insertsFor("people", COLUMNS.people, backup.people ?? []),
+    ...insertsFor("people", COLUMNS.people, (backup.people ?? []).map(withNameParts)),
     ...insertsFor("spouse_links", COLUMNS.spouseLinks, backup.spouseLinks ?? []),
     ...insertsFor("photos", COLUMNS.photos, backup.photos ?? []),
     ...insertsFor("admin", COLUMNS.admin, backup.admin ?? []),

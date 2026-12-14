@@ -18,7 +18,7 @@ what was decided along the way, the traps this machine has, and what is still op
 - **`master` is the only branch.** The owner does not want `main`; it was deleted. Pushing to
   `master` deploys.
 - **One unit of work at a time:** write its tests from the AC IDs first, then build, then run
-  the unit's spec and the full suite, then commit and push with a short report.
+  the unit's spec, then commit and push with a short report. For small changes see `CLAUDE.md`.
 - **Never invent behaviour.** Every rule comes from the Vision Doc, by clause number. If the
   document is wrong or missing something, say so instead of deciding quietly — the owner
   decides, and only they had edited the document until 2026-12-13, when they asked for the

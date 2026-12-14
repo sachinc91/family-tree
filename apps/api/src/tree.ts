@@ -4,7 +4,7 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
-import { nodeLine, type PartialDate, type SpouseStatus } from "@family-tree/shared";
+import { nodeLine, titleCase, type PartialDate, type SpouseStatus } from "@family-tree/shared";
 import { people, spouseLinks } from "./db/schema.ts";
 import type { AppEnv } from "./env.ts";
 import { todayOf } from "./people.ts";
@@ -15,6 +15,8 @@ type PersonRow = typeof people.$inferSelect;
 export type PersonSummary = {
   id: string;
   fullName: string;
+  /** The form fills a child's last name from their father's. */
+  lastName: string;
   gender: string;
   nodeLine: string;
   profilePhotoId: string | null;
@@ -32,7 +34,8 @@ const dateOf = (year: number | null, month: number | null, day: number | null): 
 export function summaryOf(row: PersonRow, today: PartialDate): PersonSummary {
   return {
     id: row.id,
-    fullName: row.fullName,
+    fullName: titleCase(row.fullName),
+    lastName: row.lastName,
     gender: row.gender,
     nodeLine: nodeLine(
       {
@@ -120,7 +123,13 @@ export async function searchPeople(c: Context<AppEnv>) {
   const rows = await drizzle(c.env.DB)
     .select()
     .from(people)
-    .where(and(isNull(people.deletedAt), sql`instr(lower(${people.fullName}), ${text}) > 0`))
+    // "Arun Mehta" must still find "Arun Ravi Mehta", so first + last is searched too.
+    .where(
+      and(
+        isNull(people.deletedAt),
+        sql`(instr(lower(${people.fullName}), ${text}) > 0 OR instr(lower(${people.firstName} || ' ' || ${people.lastName}), ${text}) > 0)`,
+      ),
+    )
     .orderBy(asc(sql`lower(${people.fullName})`), asc(people.fullName));
   return c.json(rows.map((r) => summaryOf(r, today)));
 }

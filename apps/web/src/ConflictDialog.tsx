@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { titleCase } from "@family-tree/shared";
 import type { DateBoxes, ParentChoice, PersonFields } from "./api.ts";
 
 /** 4.2 message, exactly as in §4. */
@@ -11,7 +12,7 @@ function showDate(d: DateBoxes): string {
 
 function showParent(p: ParentChoice): string {
   if (!p) return "";
-  return p.kind === "existing" ? p.fullName : `${p.fullName} (new)`;
+  return p.kind === "existing" ? p.fullName : `${titleCase(`${p.firstName} ${p.lastName}`)} (new)`;
 }
 
 const STATUS: Record<string, string> = { ALIVE: "Alive", DECEASED: "Deceased", CURRENT: "Current", DIVORCED: "Divorced", WIDOWED: "Widowed" };
@@ -19,7 +20,8 @@ const STATUS: Record<string, string> = { ALIVE: "Alive", DECEASED: "Deceased", C
 /** Each field as one line of text, for comparing the two versions side by side. */
 function lines(f: PersonFields): [string, string][] {
   return [
-    ["Full name", f.fullName],
+    ["First name", f.firstName],
+    ["Last name", f.lastName],
     ["Gender", f.gender === "MALE" ? "Male" : f.gender === "FEMALE" ? "Female" : ""],
     ["Birth date", showDate(f.birthDate)],
     ["Status", STATUS[f.status] ?? ""],

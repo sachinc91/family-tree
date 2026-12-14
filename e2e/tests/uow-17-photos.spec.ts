@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { clearSignInFailures, fillPhotoStorage, readPhotos, resetPeople, seedPhotos } from "../fixtures/db.ts";
-import { openAddPerson, openEdit, save, saveNew, stored } from "../fixtures/person-form.ts";
+import { openAddPerson, openEdit, save, saveNew, stored, fillName } from "../fixtures/person-form.ts";
 import { pickPhotos, shownPhotos, shownSize } from "../fixtures/photos.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { ARUN, FORM, SEEDED_PERSON as RAVI } from "../fixtures/test-data.ts";
@@ -69,7 +69,7 @@ test.describe("1.7 uploading", () => {
   test("AC-ft-180: no photo upload before the first Save; Edit offers it afterwards", async ({ page }) => {
     await openAddPerson(page, { signedIn: true });
     await expect(page.getByLabel("Add photos")).toHaveCount(0);
-    await page.getByLabel(FORM.fullName).fill("Asha Rao");
+    await fillName(page, "Asha Rao");
     await page.getByRole("radio", { name: FORM.female, exact: true }).check();
     const id = await saveNew(page);
     await openEdit(page, id, "Asha Rao", { signedIn: true });

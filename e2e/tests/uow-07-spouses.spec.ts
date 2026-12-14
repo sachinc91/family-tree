@@ -23,7 +23,7 @@ import {
   type PartialDate,
 } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
-import { ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON as RAVI } from "../fixtures/test-data.ts";
+import { ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON as RAVI, named } from "../fixtures/test-data.ts";
 
 test.beforeEach(() => {
   clearSignInFailures();
@@ -38,7 +38,7 @@ const VIKRAM = "Vikram Rao";
 const year = (y: number): PartialDate => ({ year: y, month: null, day: null });
 const full = (day: number, month: number, y: number): PartialDate => ({ year: y, month, day });
 
-const message = (page: Page, text: string) => page.getByText(text, { exact: true });
+const message = (page: Page, text: string) => page.getByText(named(text));
 const spousesOf = async (page: Page, id: string) => (await stored(page, id)).spouses;
 
 async function person(page: Page, fullName: string, gender: "MALE" | "FEMALE", extra: Record<string, unknown> = {}) {

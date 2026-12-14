@@ -48,7 +48,7 @@ export default async function globalSetup() {
       "DELETE FROM spouse_links;", // UOW-07: links point at people, so they go first
       "DELETE FROM people;",
       `INSERT INTO admin (username, password_hash) VALUES ('${ADMIN.username}', '${hash}');`,
-      `INSERT INTO people (id, full_name, gender) VALUES ('${SEEDED_PERSON.id}', '${SEEDED_PERSON.fullName}', '${SEEDED_PERSON.gender}');`,
+      `INSERT INTO people (id, full_name, first_name, last_name, gender) VALUES ('${SEEDED_PERSON.id}', '${SEEDED_PERSON.fullName}', 'Ravi', 'Mehta', '${SEEDED_PERSON.gender}');`,
       `UPDATE admin SET own_person_id = '${SEEDED_PERSON.id}';`,
     ].join("\n"),
   );

@@ -13,8 +13,10 @@ import {
   type PartialDate,
   type PersonFields,
   readDate,
+  titleCase,
 } from "@family-tree/shared";
 import { admin, people } from "./db/schema.ts";
+import { composeName, refreshNames } from "./names.ts";
 import { photosOf } from "./photos.ts";
 import { relativesOf } from "./relatives.ts";
 import { readSpouses, spouseErrors, spousesOf, spouseStatements, type SpouseChoice } from "./spouses.ts";
@@ -39,12 +41,14 @@ export async function findPerson(db: Db, id: string | null): Promise<PersonRow |
 async function toPerson(db: Db, row: PersonRow, extra: { storyShortened?: boolean } = {}) {
   const link = async (id: string | null) => {
     const parent = await findPerson(db, id);
-    return parent ? { id: parent.id, fullName: parent.fullName } : null;
+    return parent ? { id: parent.id, fullName: titleCase(parent.fullName), lastName: parent.lastName } : null;
   };
   return {
     id: row.id,
     version: row.version,
-    fullName: row.fullName,
+    fullName: titleCase(row.fullName),
+    firstName: row.firstName,
+    lastName: row.lastName,
     gender: row.gender,
     birthDate: birthOf(row),
     status: row.status,
@@ -66,6 +70,7 @@ async function toPerson(db: Db, row: PersonRow, extra: { storyShortened?: boolea
 function toColumns({ birthDate, deathDate, ...rest }: PersonFields) {
   return {
     ...rest,
+    fullName: composeName(rest.firstName, null, rest.lastName), // the middle name follows, in the same batch
     birthYear: birthDate?.year ?? null,
     birthMonth: birthDate?.month ?? null,
     birthDay: birthDate?.day ?? null,
@@ -109,15 +114,15 @@ async function readParents(db: Db, input: Record<string, unknown>): Promise<Pare
         for (const e of checked.errors) errors.push({ field: role, message: e.message });
         return null;
       }
-      const { fullName, gender, birthDate } = checked.value;
-      return { id: crypto.randomUUID(), fullName, gender, birthDate, create: checked.value };
+      const { firstName, lastName, gender, birthDate } = checked.value;
+      return { id: crypto.randomUUID(), fullName: titleCase(composeName(firstName, null, lastName)), gender, birthDate, create: checked.value };
     }
     const existing = typeof value.id === "string" ? await findPerson(db, value.id) : undefined;
     if (!existing) {
       errors.push({ field: role, message: PERSON_MESSAGES.personGone });
       return null;
     }
-    return { id: existing.id, fullName: existing.fullName, gender: existing.gender, birthDate: birthOf(existing) };
+    return { id: existing.id, fullName: titleCase(existing.fullName), gender: existing.gender, birthDate: birthOf(existing) };
   };
   return { father: await read("father"), mother: await read("mother"), errors };
 }
@@ -204,7 +209,11 @@ async function checkSave(db: Db, personId: string | null, input: Record<string, 
   const spouses = await readSpouses(db, input);
   const errors = [...(checked.ok ? [] : checked.errors), ...parents.errors, ...spouses.errors];
   if (checked.ok) {
-    const { fullName, birthDate, deathDate } = checked.value;
+    const { firstName, lastName, birthDate, deathDate } = checked.value;
+    // Messages name the person as the screens show them now; a new or renamed person has only
+    // the two names that were typed.
+    const before = await findPerson(db, personId);
+    const fullName = titleCase(before?.firstName === firstName && before.lastName === lastName ? before.fullName : composeName(firstName, null, lastName));
     errors.push(...(await lineageErrors(db, personId, fullName, birthDate, parents)));
     const link = (p: Parent | null) => (p ? { id: p.id, fullName: p.fullName } : null);
     errors.push(
@@ -259,7 +268,7 @@ export async function addPerson(c: Context<AppEnv>) {
     .insert(people)
     .values({ id, ...toColumns(result.fields), ...parentColumns(result.parents), createdAt: now, updatedAt: now });
   const spouseWrites = spouseStatements(db, id, result.spouses, now);
-  await runInOrder(db, [...newParentInserts(db, result.parents, now), insert, ...spouseWrites.creates, ...spouseWrites.links]);
+  await runInOrder(db, [...newParentInserts(db, result.parents, now), insert, ...spouseWrites.creates, ...spouseWrites.links, db.run(refreshNames())]);
   const row = (await findPerson(db, id))!;
   // 1.8.2: storyShortened is true right after a save that cut the story (§11 Person).
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }), 201);
@@ -293,7 +302,7 @@ export async function editPerson(c: Context<AppEnv>) {
     .set({ ...toColumns(result.fields), ...parentColumns(result.parents), version: sql`${people.version} + 1`, updatedAt: now })
     .where(and(eq(people.id, id), eq(people.version, existing.version)));
   const spouseWrites = spouseStatements(db, id, result.spouses, now);
-  await runInOrder(db, [...newParentInserts(db, result.parents, now), update, ...spouseWrites.creates, ...spouseWrites.links]);
+  await runInOrder(db, [...newParentInserts(db, result.parents, now), update, ...spouseWrites.creates, ...spouseWrites.links, db.run(refreshNames())]);
   const row = (await findPerson(db, id))!;
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }));
 }
@@ -307,7 +316,9 @@ export async function deletePerson(c: Context<AppEnv>) {
   const db = drizzle(c.env.DB);
   const row = await findPerson(db, c.req.param("id")!);
   if (!row) return c.body(null, 404);
-  await db.update(people).set({ deletedAt: new Date().toISOString() }).where(eq(people.id, row.id));
+  const hide = db.update(people).set({ deletedAt: new Date().toISOString() }).where(eq(people.id, row.id));
+  // A deleted father or husband no longer gives anyone a middle name (5.4).
+  await runInOrder(db, [hide, db.run(refreshNames())]);
   // 5.5: deleting the own record means the admin is asked for one again.
   await db.update(admin).set({ ownPersonId: null }).where(eq(admin.ownPersonId, row.id));
   return c.body(null, 204);

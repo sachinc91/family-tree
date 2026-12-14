@@ -53,8 +53,8 @@ export type DateBoxes = { day: string; month: string; year: string };
  * create with the save (3.1, 1.11.2), or unknown (null).
  */
 export type ParentChoice =
-  | { kind: "existing"; id: string; fullName: string }
-  | { kind: "new"; fullName: string; gender: "MALE" | "FEMALE" | null; birthDate: DateBoxes }
+  | { kind: "existing"; id: string; fullName: string; lastName: string }
+  | { kind: "new"; firstName: string; lastName: string; gender: "MALE" | "FEMALE" | null; birthDate: DateBoxes }
   | null;
 
 export type SpouseStatus = "CURRENT" | "DIVORCED" | "WIDOWED";
@@ -74,7 +74,8 @@ export type SpouseEntry = {
 export type PersonFields = {
   /** 4.2: the version the admin opened (0 on "Add person"). */
   version: number;
-  fullName: string;
+  firstName: string;
+  lastName: string;
   gender: "MALE" | "FEMALE" | null;
   birthDate: DateBoxes;
   status: "ALIVE" | "DECEASED";
@@ -130,7 +131,8 @@ function toFields(body: Record<string, unknown>): PersonFields {
   const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string) : "");
   return {
     version: typeof body.version === "number" ? body.version : 0,
-    fullName: text("fullName"),
+    firstName: text("firstName"),
+    lastName: text("lastName"),
     gender: (body.gender as PersonFields["gender"]) ?? null,
     birthDate: toBoxes(body.birthDate as ApiDate),
     status: body.status === "DECEASED" ? "DECEASED" : "ALIVE",
@@ -142,10 +144,10 @@ function toFields(body: Record<string, unknown>): PersonFields {
     story: text("story"),
     father: toChoice(body.father),
     mother: toChoice(body.mother),
-    spouses: ((body.spouses as { person: { id: string; fullName: string }; status: SpouseStatus; marriageDate: ApiDate }[]) ?? []).map(
+    spouses: ((body.spouses as { person: { id: string; fullName: string; lastName: string }; status: SpouseStatus; marriageDate: ApiDate }[]) ?? []).map(
       (s) => ({
         key: s.person.id,
-        who: { kind: "existing", id: s.person.id, fullName: s.person.fullName },
+        who: { kind: "existing", id: s.person.id, fullName: s.person.fullName, lastName: s.person.lastName },
         status: s.status,
         marriageDate: toBoxes(s.marriageDate),
       }),
@@ -155,20 +157,21 @@ function toFields(body: Record<string, unknown>): PersonFields {
 
 function toChoice(link: unknown): ParentChoice {
   if (!link || typeof link !== "object") return null;
-  const { id, fullName } = link as { id: string; fullName: string };
-  return { kind: "existing", id, fullName };
+  const { id, fullName, lastName } = link as { id: string; fullName: string; lastName: string };
+  return { kind: "existing", id, fullName, lastName };
 }
 
 function fromChoice(choice: ParentChoice): unknown {
   if (!choice) return null;
   if (choice.kind === "existing") return { id: choice.id };
-  return { new: { fullName: choice.fullName, gender: choice.gender, birthDate: fromBoxes(choice.birthDate) } };
+  return { new: { firstName: choice.firstName, lastName: choice.lastName, gender: choice.gender, birthDate: fromBoxes(choice.birthDate) } };
 }
 
 /** §11 PersonSummary: who they are, the 6.2 line, and the photo. */
 export type PersonSummary = {
   id: string;
   fullName: string;
+  lastName: string;
   gender: "MALE" | "FEMALE";
   nodeLine: string;
   profilePhotoId: string | null;

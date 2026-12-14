@@ -1,7 +1,7 @@
 // Helpers for the Add / Edit person form (§8.1), shared by the specs from UOW-05 on.
 import { expect, type Page } from "@playwright/test";
 import { signInAsAdmin } from "./session.ts";
-import { FORM } from "./test-data.ts";
+import { anyMiddle, FORM, named, nameParts, plain } from "./test-data.ts";
 
 export type PartialDate = { year: number; month: number | null; day: number | null };
 
@@ -9,6 +9,8 @@ export type PartialDate = { year: number; month: number | null; day: number | nu
 export type StoredPerson = {
   id: string;
   fullName: string;
+  firstName: string;
+  lastName: string;
   gender: "MALE" | "FEMALE";
   status: "ALIVE" | "DECEASED";
   birthDate: PartialDate | null;
@@ -37,17 +39,35 @@ export function watchDialogs(page: Page): string[] {
   return opened;
 }
 
+// By role: a required box's visible label ends in " *", which its accessible name leaves out.
+export const firstNameBox = (page: Page) => page.getByRole("textbox", { name: FORM.firstName, exact: true });
+export const lastNameBox = (page: Page) => page.getByRole("textbox", { name: FORM.lastName, exact: true });
+
+/** Type a name into the First name and Last name boxes. */
+export async function fillName(page: Page, fullName: string) {
+  const { firstName, lastName } = nameParts(fullName);
+  await firstNameBox(page).fill(firstName);
+  await lastNameBox(page).fill(lastName);
+}
+
+/** The First name and Last name boxes hold this name. */
+export async function expectName(page: Page, fullName: string) {
+  const { firstName, lastName } = nameParts(fullName);
+  await expect(firstNameBox(page)).toHaveValue(firstName);
+  await expect(lastNameBox(page)).toHaveValue(lastName);
+}
+
 export async function openAddPerson(page: Page, { signedIn = false } = {}) {
   if (!signedIn) await signInAsAdmin(page);
   await page.getByRole("button", { name: FORM.addPersonButton }).click();
-  await expect(page.getByLabel(FORM.fullName)).toBeVisible();
+  await expect(firstNameBox(page)).toBeVisible();
 }
 
 /** "X's record is open for editing" (Edit opens from View details in UOW-12; its address until then). */
 export async function openEdit(page: Page, id: string, fullName: string, { signedIn = false } = {}) {
   if (!signedIn) await signInAsAdmin(page);
   await page.goto(FORM.editPath(id));
-  await expect(page.getByLabel(FORM.fullName)).toHaveValue(fullName);
+  await expectName(page, fullName);
 }
 
 /** Press Save and wait for the API's answer (§11 POST / PUT /api/people), whatever it is. */
@@ -69,7 +89,15 @@ export async function saveNew(page: Page): Promise<string> {
 export async function stored(page: Page, id: string): Promise<StoredPerson> {
   const response = await page.request.get(`/api/people/${id}`);
   expect(response.status()).toBe(200);
-  return (await response.json()) as StoredPerson;
+  const person = (await response.json()) as StoredPerson;
+  for (const link of [person.father, person.mother, ...person.spouses.map((s) => s.person)]) {
+    if (link) link.fullName = plain(link.fullName);
+  }
+  // Linked people come without their last name here, as the tests write them.
+  for (const link of [person.father, person.mother, ...person.spouses.map((s) => s.person)]) {
+    if (link) delete (link as { lastName?: string }).lastName;
+  }
+  return person;
 }
 
 export function dateBoxes(page: Page, which: string) {
@@ -96,7 +124,8 @@ export async function fillDate(page: Page, which: string, date: { day?: number; 
  */
 export async function updateThroughApi(page: Page, id: string, changes: Partial<StoredPerson>) {
   const current = await stored(page, id);
-  const response = await page.request.put(`/api/people/${id}`, { data: { ...current, ...changes } });
+  const renamed = changes.fullName === undefined ? {} : nameParts(changes.fullName);
+  const response = await page.request.put(`/api/people/${id}`, { data: { ...current, ...changes, ...renamed } });
   expect(response.status(), await response.text()).toBe(200);
 }
 
@@ -105,13 +134,13 @@ export async function createThroughApi(
   page: Page,
   person: { fullName: string; gender: "MALE" | "FEMALE" } & Record<string, unknown>,
 ): Promise<string> {
-  const response = await page.request.post("/api/people", { data: person });
+  const response = await page.request.post("/api/people", { data: { ...nameParts(person.fullName), ...person } });
   expect(response.status(), await response.text()).toBe(201);
   return ((await response.json()) as { id: string }).id;
 }
 
 /** A picker entry's name starts with the person's full name, then their 6.2 line (3.7). */
-export const startsWith = (fullName: string) => new RegExp(`^${fullName.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`)}( |$)`);
+export const startsWith = (fullName: string) => new RegExp(`^${anyMiddle(fullName)}( |$)`);
 
 /** The Father or Mother part of the form (§8.1). */
 export function parentField(page: Page, which: string) {
@@ -123,14 +152,14 @@ export async function pickParent(page: Page, which: string, fullName: string) {
   const field = parentField(page, which);
   await field.getByLabel(FORM.pickerSearch).fill(fullName);
   await field.getByRole("button", { name: startsWith(fullName) }).click();
-  await expect(field.getByText(fullName, { exact: true })).toBeVisible();
+  await expect(field.getByText(named(fullName))).toBeVisible();
 }
 
 /** Full-name search through the API (§11 GET /api/people?search=), as "found by search". */
 export async function searchNames(page: Page, text: string): Promise<string[]> {
   const response = await page.request.get(`/api/people?search=${encodeURIComponent(text)}`);
   expect(response.status()).toBe(200);
-  return ((await response.json()) as { fullName: string }[]).map((p) => p.fullName);
+  return ((await response.json()) as { fullName: string }[]).map((p) => plain(p.fullName));
 }
 
 /** Give a person exactly these spouse links through the API (the "Given" of an AC). */
@@ -145,7 +174,7 @@ export async function setSpousesThroughApi(
 }
 
 export function spouseEntry(page: Page, fullName: string) {
-  return page.getByRole("group", { name: FORM.spouseEntry(fullName), exact: true });
+  return page.getByRole("group", { name: named(FORM.spouseEntry(fullName)) });
 }
 
 const STATUS_LABEL: Record<SpouseStatus, string> = { CURRENT: FORM.current, DIVORCED: FORM.divorced, WIDOWED: FORM.widowed };

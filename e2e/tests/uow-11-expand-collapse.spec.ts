@@ -277,7 +277,8 @@ test.describe("AC-ft-69 | 3.2 | SC-9 | end-to-end — picking an existing person
     await save(page);
 
     expect(countPeople()).toBe(before);
-    expect(await searchNames(page, "Ravi Mehta")).toEqual(["Ravi Mehta"]);
+    // His children's names hold "Ravi Mehta" too, so count the people who are called that.
+    expect((await searchNames(page, "Ravi Mehta")).filter((n) => n === "Ravi Mehta")).toEqual(["Ravi Mehta"]);
   });
 });
 

@@ -12,7 +12,7 @@ import { clearSignInFailures, countSpouseLinksOf, readPersonRow, resetPeople } f
 import { createThroughApi, openEdit, parentField, searchNames, setSpousesThroughApi, stored, updateThroughApi } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { allNodes, openTreeOn, treeNode } from "../fixtures/tree.ts";
-import { ARUN, FORM, SEEDED_PERSON as RAVI, SITA } from "../fixtures/test-data.ts";
+import { ARUN, FORM, SEEDED_PERSON as RAVI, SITA, named, plain } from "../fixtures/test-data.ts";
 
 const KIRAN_PROMPT = "Delete Kiran Mehta? This can't be undone. Kiran Mehta and all of their family links will be removed from the tree."; // 5.2.1
 
@@ -33,7 +33,7 @@ async function kiranExists(page: Page) {
 /** "The admin chooses delete on Kiran": his record's Delete button. */
 async function chooseDelete(page: Page, id: string) {
   await page.goto(`/people/${id}`);
-  await expect(page.getByRole("heading", { name: "Kiran Mehta", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: named("Kiran Mehta") })).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
 }
 
@@ -48,7 +48,7 @@ test.describe("AC-ft-76 | 5.2.1 | SC-11 | happy — the confirmation", () => {
   test("AC-ft-76a: the message is exactly the 5.2.1 text", async ({ page }) => {
     const kiran = await kiranExists(page);
     await chooseDelete(page, kiran);
-    await expect(page.getByRole("dialog").getByText(KIRAN_PROMPT, { exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog").getByText(named(KIRAN_PROMPT))).toBeVisible();
   });
 
   test('AC-ft-76b: the buttons are "Delete" and "Cancel"', async ({ page }) => {
@@ -68,7 +68,7 @@ test.describe("AC-ft-77 | 5.2.1 | SC-11 | negative — Cancel", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(readPersonRow(kiran)?.deleted_at).toBeNull();
     expect(countSpouseLinksOf(kiran)).toBe(1);
-    expect(await searchNames(page, "Kiran Mehta")).toEqual(["Kiran Mehta"]);
+    expect((await searchNames(page, "Kiran Mehta")).filter((n) => n === "Kiran Mehta")).toEqual(["Kiran Mehta"]);
   });
 });
 
@@ -79,7 +79,7 @@ test.describe("AC-ft-78 | 5.2.1 | SC-11 | negative — closing without choosing"
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(readPersonRow(kiran)?.deleted_at).toBeNull();
-    expect(await searchNames(page, "Kiran Mehta")).toEqual(["Kiran Mehta"]);
+    expect((await searchNames(page, "Kiran Mehta")).filter((n) => n === "Kiran Mehta")).toEqual(["Kiran Mehta"]);
   });
 });
 
@@ -153,7 +153,7 @@ test.describe("AC-ft-83 | 5.2.2 | — | happy — kept, not erased", () => {
     const kiran = await kiranExists(page);
     await confirmDelete(page, kiran);
     const row = readPersonRow(kiran);
-    expect(row?.full_name).toBe("Kiran Mehta");
+    expect(row?.full_name).toBe("Kiran Ravi Mehta");
     expect(row?.father_id).toBe(RAVI.id);
     expect(row?.deleted_at).not.toBeNull();
     expect(countSpouseLinksOf(kiran)).toBe(1);
@@ -166,7 +166,7 @@ test.describe("AC-ft-84 | 5.4 | SC-11 | end-to-end — a child's father becomes 
     const rohan = await createThroughApi(page, { fullName: "Rohan Mehta", gender: "MALE", birthDate: { year: 2012, month: null, day: null }, father: { id: kiran } });
     await confirmDelete(page, kiran);
     await page.goto(`/people/${rohan}`);
-    await expect(page.getByRole("heading", { name: "Rohan Mehta", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: named("Rohan Mehta") })).toBeVisible();
     const listed = await page.getByRole("list", { name: "Relatives" }).count();
     if (listed > 0) {
       const items = await page.getByRole("list", { name: "Relatives" }).getByRole("listitem").allTextContents();
@@ -196,8 +196,8 @@ test.describe("AC-ft-105 | 6.6.4, 5.4 | SC-33 | negative — not listed on a rel
     const kiran = await kiranExists(page);
     await confirmDelete(page, kiran);
     await page.goto(`/people/${ARUN.id}`);
-    await expect(page.getByRole("heading", { name: ARUN.fullName, exact: true })).toBeVisible();
-    const items = await page.getByRole("list", { name: "Relatives" }).getByRole("listitem").allTextContents();
+    await expect(page.getByRole("heading", { name: named(ARUN.fullName) })).toBeVisible();
+    const items = (await page.getByRole("list", { name: "Relatives" }).getByRole("listitem").allTextContents()).map(plain);
     expect(items.join("|")).not.toContain("Kiran");
     expect(items).toContain("Father: Ravi Mehta");
   });

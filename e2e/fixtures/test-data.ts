@@ -27,6 +27,33 @@ export const TEXT = {
 /** Test id the tree screen carries; the tree page lives at "/". */
 export const TREE_SCREEN_TESTID = "tree-screen";
 
+/**
+ * The first and last word of a test name, as the two boxes (or two columns) take them. A one-word
+ * name has no last name.
+ */
+export function nameParts(fullName: string): { firstName: string; lastName: string } {
+  const words = fullName.trim().split(" ");
+  return { firstName: words[0]!, lastName: words.slice(1).join(" ") };
+}
+
+/**
+ * The middle name comes from a person's father or husband. These let a test name people by first
+ * and last name: `anyMiddle("Delete Arun Mehta?")` also matches "Delete Arun Ravi Mehta?". The
+ * middle names themselves are checked in uow-22-names.spec.ts.
+ */
+const SURNAMES = "Mehta|Shah|Joshi|Rao";
+
+export const anyMiddle = (text: string) =>
+  text
+    .replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`)
+    .replace(new RegExp(` (?=(?:${SURNAMES})\\b)`, "g"), "(?: [^ ]+)? ");
+
+/** The whole of an element's text or name, middle names aside. */
+export const named = (text: string) => new RegExp(`^${anyMiddle(text)}$`);
+
+/** A stored or listed name with the middle name taken out. */
+export const plain = (text: string) => text.replace(new RegExp(` [^ :]+(?= (?:${SURNAMES})\\b)`, "g"), (word, at: number) => (text.slice(0, at).endsWith(":") ? word : ""));
+
 /** UOW-04: a second seeded person, "Arun" in the ACs (AC-ft-29–31, 75, 123–129). */
 export const ARUN = { id: "seed-arun", fullName: "Arun Mehta", gender: "MALE" } as const;
 
@@ -36,7 +63,8 @@ export const SITA = { id: "seed-sita", fullName: "Sita Mehta", gender: "FEMALE" 
 /** The Add / Edit person form (§8.1) and its §4 messages (1.1.1, 1.1.3, 1.1.4, 1.5.3). */
 export const FORM = {
   addPersonButton: "Add person",
-  fullName: "Full name",
+  firstName: "First name",
+  lastName: "Last name",
   gender: "Gender",
   male: "Male",
   female: "Female",
@@ -59,7 +87,8 @@ export const FORM = {
   mother: "Mother",
   pickerSearch: "Search for a person",
   createNewPerson: "Create a new person",
-  newPersonFullName: "New person's full name",
+  newPersonFirstName: "New person's first name",
+  newPersonLastName: "New person's last name",
   newPersonGender: "New person's gender",
   newPersonBirthDate: "New person's birth date",
   // UOW-09 (4.2): the concurrent-edit message.
@@ -83,9 +112,11 @@ export const FORM = {
 } as const;
 
 export const PERSON_MESSAGES = {
-  noName: "Enter a full name.",
+  noFirstName: "Enter a first name.",
+  noLastName: "Enter a last name.",
   noGender: "Choose a gender.",
-  nameTooLong: "Full name can be up to 100 characters.",
+  firstNameTooLong: "First name can be up to 50 characters.",
+  lastNameTooLong: "Last name can be up to 50 characters.",
   addressTooLong: "Home address can be up to 500 characters.",
   contactTooLong: "Contact number can be up to 20 characters.",
   mapLinkTooLong: "Map location link can be up to 2,000 characters.",

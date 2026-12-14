@@ -4,6 +4,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { STATE_DIR } from "./global-setup.ts";
+import { nameParts } from "./test-data.ts";
 
 // The tests change and read the local database directly, in milliseconds. (They used to start
 // `wrangler d1 execute` for every call, which took seconds each and made the suite very slow.)
@@ -111,9 +112,11 @@ export type SeedPerson = { id: string; fullName: string; gender: "MALE" | "FEMAL
 
 /** Put the people table back to exactly these people (plus nothing else). */
 export function resetPeople(people: readonly SeedPerson[]): void {
-  const rows = people.map(
-    (p) => `INSERT INTO people (id, full_name, gender) VALUES (${sqlLiteral(p.id)}, ${sqlLiteral(p.fullName)}, ${sqlLiteral(p.gender)});`,
-  );
+  const rows = people.map((p) => {
+    const { firstName, lastName } = nameParts(p.fullName);
+    const values = [p.id, p.fullName, firstName, lastName, p.gender].map(sqlLiteral).join(", ");
+    return `INSERT INTO people (id, full_name, first_name, last_name, gender) VALUES (${values});`;
+  });
   // Spouse links (UOW-07) point at people, so they go first.
   // Own record (UOW-16): by default the first person, so a test opens on the tree as before.
   const own = people[0] ? sqlLiteral(people[0].id) : "NULL";

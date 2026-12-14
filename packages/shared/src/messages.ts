@@ -8,7 +8,8 @@ export const MESSAGES = {
 /** Person-record messages, exactly as in §4 (1.1.1, 1.1.4, 1.5.3). The 1.1.3 length
  * messages are built from the field name and limit in person.ts. */
 export const PERSON_MESSAGES = {
-  noName: "Enter a full name.",
+  noFirstName: "Enter a first name.",
+  noLastName: "Enter a last name.",
   noGender: "Choose a gender.",
   contactFormat: "Enter a contact number using digits, spaces and + - ( ) only.",
   mapLinkFormat: "Enter a valid web link starting with http:// or https://.",

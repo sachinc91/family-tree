@@ -1,9 +1,15 @@
+import { titleCase } from "@family-tree/shared";
 import { NO_DATE, type SpouseEntry, type SpouseStatus } from "./api.ts";
 import { DateInput, Messages } from "./FormParts.tsx";
 import { IconPlus } from "./Icons.tsx";
 import { NewPerson, Picker, RemoveButton } from "./ParentField.tsx";
 
 const STATUS_LABELS: Record<SpouseStatus, string> = { CURRENT: "Current", DIVORCED: "Divorced", WIDOWED: "Widowed" };
+
+/** What a spouse entry is called: a saved person's full name, or what has been typed so far. */
+function newName(who: NonNullable<SpouseEntry["who"]>): string {
+  return who.kind === "existing" ? who.fullName : titleCase(`${who.firstName} ${who.lastName}`.trim());
+}
 
 /**
  * The Spouses part of the Add / Edit form (§8.1, 2.6): each spouse with a status (current,
@@ -33,13 +39,13 @@ export function SpouseList(props: { value: SpouseEntry[]; onChange: (value: Spou
         {value.map((spouse) => {
           // The server numbers only the entries that were sent: those with a person.
           const sentIndex = spouse.who === null ? -1 : value.filter((s) => s.who !== null).indexOf(spouse);
-          const name = spouse.who === null ? "New spouse" : `Spouse: ${spouse.who.fullName || "new person"}`;
+          const name = spouse.who === null ? "New spouse" : `Spouse: ${newName(spouse.who) || "new person"}`;
           return (
             <section key={spouse.key} role="group" aria-label={name} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-3">
               {spouse.who === null && (
                 <Picker
-                  onPick={(p) => update(spouse.key, { who: { kind: "existing", id: p.id, fullName: p.fullName } })}
-                  onCreate={() => update(spouse.key, { who: { kind: "new", fullName: "", gender: null, birthDate: NO_DATE } })}
+                  onPick={(p) => update(spouse.key, { who: { kind: "existing", id: p.id, fullName: p.fullName, lastName: p.lastName } })}
+                  onCreate={() => update(spouse.key, { who: { kind: "new", firstName: "", lastName: "", gender: null, birthDate: NO_DATE } })}
                 />
               )}
               {spouse.who?.kind === "existing" && <span className="rounded-lg bg-brand-soft px-3 py-2 font-medium break-words">{spouse.who.fullName}</span>}

@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, resetPeople } from "../fixtures/db.ts";
 import { createThroughApi, setSpousesThroughApi, updateThroughApi, type PartialDate } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
-import { ARUN, SEEDED_PERSON as RAVI, SITA } from "../fixtures/test-data.ts";
+import { ARUN, SEEDED_PERSON as RAVI, SITA, named, plain } from "../fixtures/test-data.ts";
 
 test.beforeEach(async ({ page }) => {
   clearSignInFailures();
@@ -24,14 +24,14 @@ const yearOnly = (year: number): PartialDate => ({ year, month: null, day: null 
 /** "The admin opens View details for X." */
 async function openDetails(page: Page, id: string, fullName: string) {
   await page.goto(`/people/${id}`);
-  await expect(page.getByRole("heading", { name: fullName, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: named(fullName) })).toBeVisible();
 }
 
 /** Every relative listed, as "Label: Name", in the order shown. */
 async function relatives(page: Page): Promise<string[]> {
   const list = page.getByRole("list", { name: "Relatives" });
   if ((await list.count()) === 0) return [];
-  return (await list.getByRole("listitem").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
+  return (await list.getByRole("listitem").allTextContents()).map((t) => plain(t.replace(/\s+/g, " ").trim()));
 }
 
 const parents = (father: { id: string; fullName: string } | null, mother: { id: string; fullName: string } | null) => ({ father, mother });

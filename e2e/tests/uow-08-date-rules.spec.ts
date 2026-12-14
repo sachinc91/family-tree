@@ -7,17 +7,7 @@
 // (and, for AC-ft-205, its time zone) rather than relying on the real date.
 import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, countPeople, resetPeople } from "../fixtures/db.ts";
-import {
-  createThroughApi,
-  fillDate,
-  openAddPerson,
-  openEdit,
-  pickParent,
-  save,
-  stored,
-  updateThroughApi,
-  type PartialDate,
-} from "../fixtures/person-form.ts";
+import { createThroughApi, fillDate, openAddPerson, openEdit, pickParent, save, stored, updateThroughApi, type PartialDate, fillName } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
 import { ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON as RAVI } from "../fixtures/test-data.ts";
 
@@ -38,7 +28,7 @@ const full = (day: number, month: number, year: number): PartialDate => ({ year,
 
 async function startAsha(page: Page) {
   await openAddPerson(page);
-  await page.getByLabel(FORM.fullName).fill("Asha Rao");
+  await fillName(page, "Asha Rao");
   await page.getByRole("radio", { name: FORM.female, exact: true }).check();
 }
 

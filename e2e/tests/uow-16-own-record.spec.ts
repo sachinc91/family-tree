@@ -3,7 +3,7 @@
 // Also finishes the sign-in halves of AC-ft-86 and AC-ft-199, and AC-ft-146 / AC-ft-175.
 import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, readOwnPersonId, resetPeople, setOwnPersonId } from "../fixtures/db.ts";
-import { createThroughApi, updateThroughApi } from "../fixtures/person-form.ts";
+import { createThroughApi, updateThroughApi, fillName } from "../fixtures/person-form.ts";
 import { signIn, signInAsAdmin, signInAsAdminWithoutScreen } from "../fixtures/session.ts";
 import { allNodes, openTreeOn, treeNode } from "../fixtures/tree.ts";
 import { ADMIN, ARUN, FORM, SEEDED_PERSON as RAVI, SITA } from "../fixtures/test-data.ts";
@@ -21,7 +21,7 @@ function prompt(page: Page) {
 
 async function createMyRecord(page: Page, name: string) {
   await page.getByRole("button", { name: "Create my record" }).click();
-  await page.getByLabel(FORM.fullName).fill(name);
+  await fillName(page, name);
   await page.getByRole("radio", { name: FORM.female, exact: true }).check();
   const answered = page.waitForResponse((r) => r.url().endsWith("/api/people") && r.request().method() === "POST");
   await page.getByRole("button", { name: FORM.save }).click();

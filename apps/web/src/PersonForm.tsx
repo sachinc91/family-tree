@@ -8,7 +8,8 @@ import { PhotoSection } from "./PhotoSection.tsx";
 import { SpouseList } from "./SpouseList.tsx";
 
 const EMPTY: PersonFields = {
-  fullName: "",
+  firstName: "",
+  lastName: "",
   gender: null,
   birthDate: NO_DATE,
   status: "ALIVE", // 1.6: alive unless the admin says otherwise
@@ -24,13 +25,13 @@ const EMPTY: PersonFields = {
   version: 0, // a new person has no stored version yet
 };
 
-type TextFieldName = "fullName" | "contactNumber" | "alternateContactNumber" | "homeAddress" | "mapLink" | "story";
+type TextFieldName = "firstName" | "lastName" | "contactNumber" | "alternateContactNumber" | "homeAddress" | "mapLink" | "story";
 
 export type SavedNotice = { id: string; storyShortened: boolean };
 
 /**
  * The Add / Edit person form (§8.1), with the fields built so far, in §8.1 order:
- * Full name*, Gender* (Male / Female), Birth date, Alive / Deceased, Death date,
+ * First name*, Last name*, Gender* (Male / Female), Birth date, Alive / Deceased, Death date,
  * Contact number, Alternate contact number, Home address, Map location link, Story,
  * Father, Mother, Spouses; then "Save" and "Cancel". Photos arrive with a later unit.
  *
@@ -124,6 +125,13 @@ export function PersonForm({
   const messagesFor = (field: string | null) => errors.filter((e) => e.field === field).map((e) => e.message);
   const setText = (name: TextFieldName) => (value: string) => setFields((f) => ({ ...f, [name]: value }));
   const setDate = (name: "birthDate" | "deathDate") => (value: DateBoxes) => setFields((f) => ({ ...f, [name]: value }));
+  // A child takes the father's last name: it fills an empty box, and on "Add person" keeps
+  // following the father until the admin types something else there.
+  const setFather = (father: PersonFields["father"]) =>
+    setFields((f) => {
+      const follows = f.lastName === "" || (id === null && f.lastName === f.father?.lastName);
+      return { ...f, father, lastName: follows ? (father?.lastName ?? "") : f.lastName };
+    });
   const setStatus = (status: PersonFields["status"]) =>
     setFields((f) => ({ ...f, status, deathDate: status === "ALIVE" ? NO_DATE : f.deathDate }));
 
@@ -138,7 +146,13 @@ export function PersonForm({
 
         <section className="card flex flex-col gap-4">
         <h2 className="card-title mb-0">Basics</h2>
-        <TextInput label="Full name" required value={fields.fullName} onChange={setText("fullName")} messages={messagesFor("fullName")} />
+        <div className="flex flex-col gap-1">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput label="First name" required value={fields.firstName} onChange={setText("firstName")} messages={messagesFor("firstName")} />
+            <TextInput label="Last name" required value={fields.lastName} onChange={setText("lastName")} messages={messagesFor("lastName")} />
+          </div>
+          <span className="hint">The middle name is added from the father, or from the husband for a married woman.</span>
+        </div>
 
         <div>
           <span id="gender-label" className="label">
@@ -201,7 +215,7 @@ export function PersonForm({
 
         <section className="card flex flex-col gap-4">
         <h2 className="card-title mb-0">Family</h2>
-        <ParentField label="Father" value={fields.father} onChange={(father) => setFields((f) => ({ ...f, father }))} messages={messagesFor("father")} />
+        <ParentField label="Father" value={fields.father} onChange={setFather} messages={messagesFor("father")} />
         <ParentField label="Mother" value={fields.mother} onChange={(mother) => setFields((f) => ({ ...f, mother }))} messages={messagesFor("mother")} />
         <SpouseList value={fields.spouses} onChange={(spouses) => setFields((f) => ({ ...f, spouses }))} messagesFor={messagesFor} />
 

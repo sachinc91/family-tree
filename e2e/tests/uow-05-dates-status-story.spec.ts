@@ -8,17 +8,7 @@
 // (including the clickable map link of AC-ft-9 and 208, 1.5.4) belongs with UOW-12.
 import { expect, test, type Page } from "@playwright/test";
 import { clearSignInFailures, resetPeople } from "../fixtures/db.ts";
-import {
-  dateBoxes,
-  fillDate,
-  openAddPerson,
-  openEdit,
-  save,
-  saveNew,
-  stored,
-  updateThroughApi,
-  watchDialogs,
-} from "../fixtures/person-form.ts";
+import { dateBoxes, fillDate, openAddPerson, openEdit, save, saveNew, stored, updateThroughApi, watchDialogs, fillName } from "../fixtures/person-form.ts";
 import { signIn, signInAsAdmin } from "../fixtures/session.ts";
 import { ADMIN, ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON, TEXT } from "../fixtures/test-data.ts";
 
@@ -31,7 +21,7 @@ test.beforeEach(() => {
 
 async function startAsha(page: Page) {
   await openAddPerson(page);
-  await page.getByLabel(FORM.fullName).fill("Asha Rao");
+  await fillName(page, "Asha Rao");
   await page.getByRole("radio", { name: FORM.female, exact: true }).check();
 }
 

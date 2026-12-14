@@ -23,7 +23,7 @@ import {
   watchDialogs,
 } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
-import { ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON as RAVI, SITA } from "../fixtures/test-data.ts";
+import { ARUN, FORM, PERSON_MESSAGES, SEEDED_PERSON as RAVI, SITA, named } from "../fixtures/test-data.ts";
 
 const SEED = [RAVI, ARUN, SITA] as const;
 
@@ -76,7 +76,8 @@ test.describe("AC-ft-66 | 3.1 | SC-9 | happy — creating a new person as the fa
     await editArun(page);
     const father = parentField(page, FORM.father);
     await father.getByRole("button", { name: FORM.createNewPerson }).click();
-    await father.getByLabel(FORM.newPersonFullName).fill("Suresh Mehta");
+    await father.getByLabel(FORM.newPersonFirstName).fill("Suresh");
+    await father.getByLabel(FORM.newPersonLastName).fill("Mehta");
     await father.getByRole("radiogroup", { name: FORM.newPersonGender }).getByRole("radio", { name: FORM.male, exact: true }).check();
     expect((await save(page)).status()).toBe(200);
 
@@ -293,7 +294,7 @@ test.describe("AC-ft-70 | 3.3 | — | happy — replacing Arun's father", () => 
     });
     await editArun(page);
     const father = parentField(page, FORM.father);
-    await expect(father.getByText(RAVI.fullName, { exact: true })).toBeVisible();
+    await expect(father.getByText(named(RAVI.fullName))).toBeVisible();
 
     // When the admin replaces Arun's father with Suresh and saves.
     await father.getByRole("button", { name: FORM.removeLink }).click();

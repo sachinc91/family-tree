@@ -11,10 +11,10 @@
 // buttons on the screens, and never through the API.
 import { expect, test } from "@playwright/test";
 import { clearSignInFailures, resetPeople } from "../fixtures/db.ts";
-import { pickParent } from "../fixtures/person-form.ts";
+import { pickParent, fillName } from "../fixtures/person-form.ts";
 import { signIn } from "../fixtures/session.ts";
 import { treeNode } from "../fixtures/tree.ts";
-import { ADMIN, FORM, SEEDED_PERSON as RAVI, TEXT, TREE_SCREEN_TESTID } from "../fixtures/test-data.ts";
+import { ADMIN, FORM, SEEDED_PERSON as RAVI, TEXT, TREE_SCREEN_TESTID, anyMiddle, named } from "../fixtures/test-data.ts";
 
 test("the whole §6 journey can be completed in this browser", async ({ page }) => {
   clearSignInFailures();
@@ -26,7 +26,7 @@ test("the whole §6 journey can be completed in this browser", async ({ page }) 
 
   // Add "Asha Rao" (Female), with Ravi as her father through the picker (3.1).
   await page.getByRole("button", { name: FORM.addPersonButton }).click();
-  await page.getByLabel(FORM.fullName).fill("Asha Rao");
+  await fillName(page, "Asha Rao");
   await page.getByRole("radio", { name: FORM.female, exact: true }).check();
   await pickParent(page, FORM.father, RAVI.fullName);
   const saved = page.waitForResponse((r) => r.url().endsWith("/api/people") && r.request().method() === "POST");
@@ -44,13 +44,13 @@ test("the whole §6 journey can be completed in this browser", async ({ page }) 
 
   // Open "View details" for Asha (6.4), where every field and her relatives show.
   await treeNode(page, "Asha Rao").getByRole("button", { name: "View details" }).click();
-  await expect(page.getByRole("heading", { name: "Asha Rao", exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Relatives" })).toContainText(RAVI.fullName);
+  await expect(page.getByRole("heading", { name: named("Asha Rao") })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Relatives" })).toContainText(new RegExp(anyMiddle(RAVI.fullName)));
 
   // Delete Asha and confirm (5.2.1).
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Delete Asha Rao? This can't be undone.");
+  await expect(dialog).toContainText(new RegExp(anyMiddle("Delete Asha Rao? This can't be undone.")));
   const deleted = page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/api/people/"));
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   expect((await deleted).status()).toBe(204);
