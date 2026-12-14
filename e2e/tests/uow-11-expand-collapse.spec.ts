@@ -159,6 +159,33 @@ test.describe("expand all | 6.3 | everyone connected to the center", () => {
   });
 });
 
+test.describe("spouses | 6.3.6 | everyone on screen has their husband or wife beside them", () => {
+  test("a sibling's wife shows without expanding him, but not her parents", async ({ page }) => {
+    const { kiran } = await theMehtaFamily(page);
+    const mohan = await createThroughApi(page, { fullName: "Mohan Shah", gender: "MALE" });
+    const neha = await createThroughApi(page, { fullName: "Neha Shah", gender: "FEMALE", father: { id: mohan } });
+    await setSpousesThroughApi(page, kiran, [{ id: neha, status: "CURRENT" }]);
+
+    await openTreeOn(page, ARUN.id);
+
+    await expect(treeNode(page, "Neha Shah")).toHaveCount(1);
+    await expect(spouseLineBetween(page, "Kiran Mehta", "Neha Shah")).toHaveCount(1);
+    await expect(treeNode(page, "Mohan Shah")).toHaveCount(0);
+    await expandButton(page, "Neha Shah").click();
+    await expect(treeNode(page, "Mohan Shah")).toHaveCount(1);
+  });
+
+  test("the center's wife stays when the center is collapsed", async ({ page }) => {
+    await theMehtaFamily(page);
+    await openTreeOn(page, RAVI.id);
+    await collapseButton(page, RAVI.fullName).click();
+
+    await expect(treeNode(page, ARUN.fullName)).toHaveCount(0);
+    await expect(treeNode(page, SITA.fullName)).toHaveCount(1);
+    await expect(spouseLineBetween(page, RAVI.fullName, SITA.fullName)).toHaveCount(1);
+  });
+});
+
 // ---------------------------------------------------------------------------------------
 // Regressions found on the live site (2026-12-14): a press that did nothing. Not ACs.
 // ---------------------------------------------------------------------------------------

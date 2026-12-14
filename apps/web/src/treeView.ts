@@ -32,9 +32,23 @@ export function visibleTree(centerId: string, expanded: ReadonlySet<string>, aro
     }
   }
 
+  // 6.3.6: the center keeps their husband or wife beside them even when collapsed.
+  const centerAround = arounds.get(centerId);
+  const beside = new Set([centerId]);
+  for (const one of beside) {
+    for (const l of centerAround?.links ?? []) {
+      if (l.kind !== "spouse" || (l.a !== one && l.b !== one)) continue;
+      const spouse = centerAround!.people.find((p) => p.id === (l.a === one ? l.b : l.a));
+      if (spouse) {
+        beside.add(spouse.id);
+        people.set(spouse.id, spouse);
+      }
+    }
+  }
+
   const links = new Map<string, TreeLink>();
-  for (const id of working) {
-    for (const l of arounds.get(id)!.links) {
+  for (const id of new Set([centerId, ...working])) {
+    for (const l of arounds.get(id)?.links ?? []) {
       const ends = l.kind === "parent" ? [l.parentId, l.childId] : [l.a, l.b];
       if (!ends.every((e) => people.has(e))) continue;
       const key = l.kind === "parent" ? `p:${l.parentId}:${l.childId}` : `s:${l.a}:${l.b}`;
@@ -45,7 +59,7 @@ export function visibleTree(centerId: string, expanded: ReadonlySet<string>, aro
 }
 
 /**
- * What expanding each person would fetch (6.3.1: parents, spouses, siblings and children),
+ * What expanding each person would fetch (6.3.1: parents, spouses, siblings and children; 6.3.6),
  * worked out from the whole family, so "Expand all" needs no request per person.
  */
 export function aroundEach(family: Around): Map<string, Around> {
@@ -82,6 +96,8 @@ export function aroundEach(family: Around): Map<string, Around> {
         ...(children.get(p.id) ?? []),
         ...(spouses.get(p.id) ?? []),
       ]);
+      // 6.3.6: and the husband or wife of each of them. A Set visits what is added as it goes.
+      for (const one of ids) for (const spouse of spouses.get(one) ?? []) ids.add(spouse);
       // visibleTree keeps only lines between people on screen, and draws each once.
       const links = [...ids].flatMap((id) => touching.get(id) ?? []);
       return [p.id, { people: [...ids].map((id) => byId.get(id)!), links }];

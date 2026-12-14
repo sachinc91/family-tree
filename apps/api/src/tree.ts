@@ -65,11 +65,9 @@ export async function getAround(c: Context<AppEnv>) {
   const [center] = await db.select().from(people).where(and(eq(people.id, id), isNull(people.deletedAt))).limit(1);
   if (!center) return c.body(null, 404);
 
-  const couples = await db
-    .select()
-    .from(spouseLinks)
-    .where(or(eq(spouseLinks.personA, id), eq(spouseLinks.personB, id)));
-  const spouseIds = couples.map((l) => (l.personA === id ? l.personB : l.personA));
+  // The whole table: it is small, and D1 caps how many ids one query can be given.
+  const marriages = await db.select().from(spouseLinks);
+  const spouseIds = marriages.filter((m) => m.personA === id || m.personB === id).map((m) => (m.personA === id ? m.personB : m.personA));
   // A deleted parent counts as unknown (5.4), so nothing is worked out through them (2.5).
   const knownParents = await db
     .select({ id: people.id })
@@ -94,19 +92,34 @@ export async function getAround(c: Context<AppEnv>) {
   );
   const rows = [center, ...(await db.select().from(people).where(and(ne(people.id, id), isNull(people.deletedAt), related)))];
 
-  // Every relationship among the people on screen is drawn (6.3.3 joins them in UOW-11).
+  // 6.3.6: everyone on screen has their husband or wife beside them, without being expanded.
+  // Only the spouse: the spouse's own relatives appear when the spouse is expanded.
   const onScreen = new Set(rows.map((r) => r.id));
+  for (;;) {
+    const missing = marriages.flatMap((m) =>
+      onScreen.has(m.personA) === onScreen.has(m.personB) ? [] : [onScreen.has(m.personA) ? m.personB : m.personA],
+    );
+    if (missing.length === 0) break;
+    const found = await db
+      .select()
+      .from(people)
+      .where(and(inArray(people.id, missing.slice(0, 90)), isNull(people.deletedAt)));
+    rows.push(...found);
+    for (const r of found) onScreen.add(r.id);
+    // A deleted spouse is not found, and must not be asked for again.
+    for (const gone of missing.slice(0, 90)) if (!onScreen.has(gone)) onScreen.add(gone);
+  }
+
+  // Every relationship among the people on screen is drawn (6.3.3 joins them in UOW-11).
+  const shown = new Set(rows.map((r) => r.id));
   const links: TreeLink[] = [];
   for (const row of rows) {
-    if (row.fatherId && onScreen.has(row.fatherId)) links.push({ kind: "parent", role: "father", parentId: row.fatherId, childId: row.id });
-    if (row.motherId && onScreen.has(row.motherId)) links.push({ kind: "parent", role: "mother", parentId: row.motherId, childId: row.id });
+    if (row.fatherId && shown.has(row.fatherId)) links.push({ kind: "parent", role: "father", parentId: row.fatherId, childId: row.id });
+    if (row.motherId && shown.has(row.motherId)) links.push({ kind: "parent", role: "mother", parentId: row.motherId, childId: row.id });
   }
-  const ids = [...onScreen];
-  const marriages = await db
-    .select()
-    .from(spouseLinks)
-    .where(and(inArray(spouseLinks.personA, ids), inArray(spouseLinks.personB, ids)));
-  for (const m of marriages) links.push({ kind: "spouse", a: m.personA, b: m.personB, status: m.status });
+  for (const m of marriages) {
+    if (shown.has(m.personA) && shown.has(m.personB)) links.push({ kind: "spouse", a: m.personA, b: m.personB, status: m.status });
+  }
 
   return c.json({ people: rows.map((r) => summaryOf(r, today)), links });
 }
