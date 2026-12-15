@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAround, fetchFamily, signOut, type Around } from "./api.ts";
-import { IconMinus, IconPlus, IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
+import { IconMinus, IconPlus, IconRelation, IconSignOut, IconUserPlus, Logo } from "./Icons.tsx";
 import { LanguageSelect, useLanguage, useShownName } from "./language.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { TreeCanvas } from "./TreeCanvas.tsx";
@@ -34,8 +34,10 @@ export function TreeScreen(props: {
   onViewDetails: (id: string) => void;
   onSelectPerson: (id: string) => void;
   onCheckSpellings: () => void;
+  /** 6.8: the relation finder. */
+  onFindRelation: () => void;
 }) {
-  const { notice, centerId, view, onChangeView, onCenter, onAddPerson, onViewDetails, onSelectPerson, onCheckSpellings } = props;
+  const { notice, centerId, view, onChangeView, onCenter, onAddPerson, onViewDetails, onSelectPerson, onCheckSpellings, onFindRelation } = props;
   const queryClient = useQueryClient();
   const shown = useShownName();
   const { language } = useLanguage();
@@ -190,6 +192,10 @@ export function TreeScreen(props: {
           <LanguageSelect />
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <button type="button" onClick={onFindRelation} className="btn btn-quiet" title="How are they related?">
+            <IconRelation />
+            <span className="sr-only lg:not-sr-only">Find relation</span>
+          </button>
           <button type="button" onClick={onAddPerson} className="btn btn-primary">
             <IconUserPlus />
             <span>Add person</span>

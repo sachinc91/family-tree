@@ -82,6 +82,18 @@ export function Logo({ size = 28 }: { size?: number }) {
     </svg>
   );
 }
+export const IconRelation = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <circle cx="6" cy="7" r="3" />
+    <circle cx="18" cy="17" r="3" />
+    <path d="M8.5 9 15.5 15" />
+  </Icon>
+);
+export const IconSwap = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+  </Icon>
+);
 export const IconTarget = ({ size }: { size?: number }) => (
   <Icon size={size}>
     <circle cx="12" cy="12" r="8" />

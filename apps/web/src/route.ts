@@ -8,6 +8,7 @@ import type { TreeView } from "./treeView.ts";
  *   "?view=extended" or "?view=relationship" picks the view (6.3.9); none means Surname Family
  * - "/people/new"      → Add person
  * - "/spellings"       → Check spellings (8.3)
+ * - "/relation?a=&b="  → how two people are related (6.8); either may be missing
  * - "/people/<id>"     → that person's full record ("View details", 6.4)
  * - "/people/<id>/edit"→ Edit person
  */
@@ -15,6 +16,7 @@ export type Route =
   | { screen: "tree"; centerId: string | null; view?: TreeView }
   | { screen: "add" }
   | { screen: "spellings" }
+  | { screen: "relation"; a: string | null; b: string | null }
   | { screen: "details"; id: string }
   | { screen: "edit"; id: string };
 
@@ -23,6 +25,10 @@ const VIEWS: readonly TreeView[] = ["surname", "extended", "relationship"];
 export function parseRoute(pathname: string, search = ""): Route {
   if (pathname === "/people/new") return { screen: "add" };
   if (pathname === "/spellings") return { screen: "spellings" };
+  if (pathname === "/relation") {
+    const query = new URLSearchParams(search);
+    return { screen: "relation", a: query.get("a") || null, b: query.get("b") || null };
+  }
   const edit = /^\/people\/([^/]+)\/edit$/.exec(pathname);
   if (edit) return { screen: "edit", id: decodeURIComponent(edit[1]!) };
   const details = /^\/people\/([^/]+)$/.exec(pathname);
@@ -37,6 +43,13 @@ export function parseRoute(pathname: string, search = ""): Route {
 export function pathFor(route: Route): string {
   if (route.screen === "add") return "/people/new";
   if (route.screen === "spellings") return "/spellings";
+  if (route.screen === "relation") {
+    const query = new URLSearchParams();
+    if (route.a) query.set("a", route.a);
+    if (route.b) query.set("b", route.b);
+    const text = query.toString();
+    return text ? `/relation?${text}` : "/relation";
+  }
   if (route.screen === "edit") return `/people/${encodeURIComponent(route.id)}/edit`;
   if (route.screen === "details") return `/people/${encodeURIComponent(route.id)}`;
   const query = route.view && route.view !== "surname" ? `?view=${route.view}` : "";

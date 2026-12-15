@@ -6,6 +6,7 @@ import { DetailsScreen } from "./DetailsScreen.tsx";
 import { PersonForm, type SavedNotice } from "./PersonForm.tsx";
 import { useRoute } from "./route.ts";
 import { SignInScreen } from "./SignInScreen.tsx";
+import { RelationScreen } from "./RelationScreen.tsx";
 import { SpellingsScreen } from "./SpellingsScreen.tsx";
 import { TreeScreen } from "./TreeScreen.tsx";
 
@@ -56,6 +57,17 @@ export function App() {
     return <PersonForm key={route.id} id={route.id} onSaved={onSaved} onCancel={onCancel} />;
   }
   if (route.screen === "spellings") return <SpellingsScreen onBack={() => go({ screen: "tree", centerId: null })} />;
+  if (route.screen === "relation") {
+    return (
+      <RelationScreen
+        a={route.a}
+        b={route.b}
+        onChange={(a, b) => go({ screen: "relation", a, b })}
+        onBack={() => go({ screen: "tree", centerId: route.a })}
+        onOpenPerson={(id) => go({ screen: "details", id })}
+      />
+    );
+  }
   if (route.screen === "details") {
     const { id } = route;
     return (
@@ -65,6 +77,7 @@ export function App() {
         onEdit={() => go({ screen: "edit", id })}
         onBack={() => go({ screen: "tree", centerId: id })}
         onOpenRelative={(other) => go({ screen: "details", id: other })}
+        onFindRelation={own && own !== id ? () => go({ screen: "relation", a: own, b: id }) : undefined}
         // 6.7.2: after a delete the view goes back to the own record.
         onDeleted={async () => {
           // 5.5: deleting the own record brings the prompt back; otherwise 6.7.2.
@@ -92,6 +105,10 @@ export function App() {
       onSelectPerson={(id) => {
         setNotice(null);
         go({ screen: "tree", centerId: id, view });
+      }}
+      onFindRelation={() => {
+        setNotice(null);
+        go({ screen: "relation", a: route.centerId ?? own, b: null });
       }}
       onCheckSpellings={() => {
         setNotice(null);

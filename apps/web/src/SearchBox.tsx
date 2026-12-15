@@ -13,7 +13,7 @@ const NO_PEOPLE = "No people found.";
  * ignored, A–Z. Each result shows the avatar, the full name and the 6.2 line; choosing one
  * centers the view on that person (6.7.3). Every value is shown as plain text (1.9).
  */
-export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
+export function SearchBox({ onSelect, label = "Search people" }: { onSelect: (id: string) => void; label?: string }) {
   const [text, setText] = useState("");
   const shown = useShownName();
   const typed = text.trim();
@@ -26,8 +26,8 @@ export function SearchBox({ onSelect }: { onSelect: (id: string) => void }) {
       </span>
       <input
         type="search"
-        aria-label="Search people"
-        placeholder="Search people"
+        aria-label={label}
+        placeholder={label}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && setText("")}

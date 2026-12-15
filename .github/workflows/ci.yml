@@ -24,6 +24,8 @@ jobs:
           (cd apps/api && corepack pnpm exec tsc --noEmit -p test)
       - name: API tests
         run: corepack pnpm run test:api
+      - name: Unit tests
+        run: corepack pnpm run test:unit
 
   # The browser tests are split across machines, each with its own server and database.
   e2e:

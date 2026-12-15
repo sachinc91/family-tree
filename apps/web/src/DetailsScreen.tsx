@@ -3,7 +3,7 @@ import { useState } from "react";
 import { deletePerson, fetchDetails, formatDate, type PersonDetails } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { IconArrowLeft } from "./Icons.tsx";
+import { IconArrowLeft, IconRelation } from "./Icons.tsx";
 import { LanguageSelect, useLanguage, useShownName } from "./language.tsx";
 import { NameSpelling } from "./NameSpelling.tsx";
 import { PhotoGallery } from "./PhotoSection.tsx";
@@ -38,8 +38,10 @@ export function DetailsScreen(props: {
   onBack: () => void;
   onOpenRelative: (id: string) => void;
   onDeleted: () => void;
+  /** 6.8: opens "How are we related?" with the admin's own record and this person. Absent on the own record. */
+  onFindRelation?: () => void;
 }) {
-  const { id, onEdit, onBack, onOpenRelative, onDeleted } = props;
+  const { id, onEdit, onBack, onOpenRelative, onDeleted, onFindRelation } = props;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   // 5.2.3: the security question in the delete confirmation.
@@ -68,7 +70,13 @@ export function DetailsScreen(props: {
         <section className="card flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
           <Avatar gender={person.gender} size="h-20 w-20" profilePhotoId={person.profilePhotoId} />
           <h1 className="flex-1 text-2xl font-semibold break-words">{name}</h1>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
+            {onFindRelation && (
+              <button type="button" onClick={onFindRelation} className="btn">
+                <IconRelation />
+                How are we related?
+              </button>
+            )}
             <button type="button" onClick={onEdit} className="btn btn-primary">
               Edit
             </button>
