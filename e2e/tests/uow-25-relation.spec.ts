@@ -30,6 +30,14 @@ test("from a person's record: Ravi is Sachin's father, and Sachin is Ravi's son"
   await expect(backward(page).getByTestId("relation-sentence")).toHaveText("Sachin is Ravi's son.");
 });
 
+test("in Marathi, a common second word is shown too: वडील (किंवा बाबा)", async ({ page }) => {
+  const { ravi } = await theChinchwades(page);
+  await page.goto(`/relation?a=${SACHIN.id}&b=${ravi}`);
+  await page.getByRole("combobox", { name: "Language" }).first().selectOption("mr");
+  await expect(forward(page).getByTestId("relation-word")).toHaveText("वडील");
+  await expect(forward(page).getByTestId("relation-alt")).toHaveText("(किंवा बाबा)");
+});
+
 test("the own record has no 'How are we related?' button", async ({ page }) => {
   await page.goto(`/people/${SACHIN.id}`);
   await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
@@ -41,15 +49,16 @@ test("a nephew, with the chain that joins them, in English and in Marathi", asyn
   await page.goto(`/relation?a=${SACHIN.id}&b=${rohan}`);
 
   await expect(forward(page).getByTestId("relation-word")).toHaveText("Nephew (sister's son)");
-  await expect(backward(page).getByTestId("relation-word")).toHaveText("Uncle (mother's brother)");
+  // Sachin (1980) is older than Rohan's mother Asha (1983).
+  await expect(backward(page).getByTestId("relation-word")).toHaveText("Uncle (mother's elder brother)");
   await expect(page.getByTestId("chain-step")).toHaveText(["→ Younger sister →", "→ Son →"]);
 
   await page.getByRole("combobox", { name: "Language" }).first().selectOption("mr");
 
   await expect(forward(page).getByTestId("relation-word")).toHaveText("भाचा");
   await expect(forward(page).getByTestId("relation-sentence")).toHaveText(/चा भाचा आहे\.$/);
-  await expect(backward(page).getByTestId("relation-word")).toHaveText("मामा");
-  await expect(backward(page).getByTestId("relation-sentence")).toHaveText(/चे मामा आहेत\.$/);
+  await expect(backward(page).getByTestId("relation-word")).toHaveText("मोठे मामा");
+  await expect(backward(page).getByTestId("relation-sentence")).toHaveText(/चे मोठे मामा आहेत\.$/);
 });
 
 test("a relation with no word of its own is spelled out; Swap turns it round", async ({ page }) => {

@@ -123,8 +123,16 @@ function RelationLine({ person, of, relation, testId }: { person: TreePerson; of
   const [main, other] = language === "mr" ? [marathi, english] : [english, marathi];
   return (
     <div data-testid={testId} className="flex flex-col gap-1">
-      <span data-testid="relation-word" className="text-2xl font-semibold text-brand">
-        {language === "mr" ? relation.name.mr : relation.name.en}
+      <span className="flex flex-wrap items-baseline gap-x-2">
+        <span data-testid="relation-word" className="text-2xl font-semibold text-brand">
+          {language === "mr" ? relation.name.mr : relation.name.en}
+        </span>
+        {/* A common second word, e.g. बाबा for वडील. */}
+        {language === "mr" && relation.name.alt && (
+          <span data-testid="relation-alt" className="text-base text-ink-2">
+            (किंवा {relation.name.alt})
+          </span>
+        )}
       </span>
       <p data-testid="relation-sentence" className="text-lg">
         {main}
