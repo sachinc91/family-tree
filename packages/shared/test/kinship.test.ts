@@ -1,4 +1,4 @@
-// The relation engine (Vision Doc 6.8): run with `node --test packages/shared/test`.
+// The relation engine (Vision Doc 6.8): run with `corepack pnpm run test:unit`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { englishSentence, marathiSentence, relationBetween, type KinLink, type KinPerson } from "../src/kinship.ts";

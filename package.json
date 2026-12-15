@@ -6,7 +6,7 @@
   "scripts": {
     "test": "corepack pnpm -r --if-present run test",
     "test:api": "corepack pnpm --filter @family-tree/api run test",
-    "test:unit": "node --test packages/shared/test/",
+    "test:unit": "node --test \"packages/shared/test/*.test.ts\"",
     "test:quick": "corepack pnpm --filter @family-tree/e2e exec playwright test uow-20 --project=desktop-chrome",
     "test:e2e": "corepack pnpm --filter @family-tree/e2e run test",
     "e2e:serve": "corepack pnpm --filter @family-tree/api run serve:e2e",
