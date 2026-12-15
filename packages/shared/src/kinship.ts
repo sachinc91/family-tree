@@ -78,6 +78,16 @@ const NAMED: Record<string, RelationName> = {
   BD: words("Niece (brother's daughter)", "पुतणी", "f"),
   ZS: words("Nephew (sister's son)", "भाचा", "m"),
   ZD: words("Niece (sister's daughter)", "भाची", "f"),
+  // A spouse's brother's or sister's children. A woman's husband's brother's child is her
+  // पुतण्या, as her husband's is; every other in-law's child is a भाचा.
+  HBS: words("Nephew (husband's brother's son)", "पुतण्या", "m"),
+  HBD: words("Niece (husband's brother's daughter)", "पुतणी", "f"),
+  HZS: words("Nephew (husband's sister's son)", "भाचा", "m"),
+  HZD: words("Niece (husband's sister's daughter)", "भाची", "f"),
+  WBS: words("Nephew (wife's brother's son)", "भाचा", "m"),
+  WBD: words("Niece (wife's brother's daughter)", "भाची", "f"),
+  WZS: words("Nephew (wife's sister's son)", "भाचा", "m"),
+  WZD: words("Niece (wife's sister's daughter)", "भाची", "f"),
   // Through marriage.
   SW: words("Daughter-in-law", "सून", "f"),
   DH: words("Son-in-law", "जावई", "m"),
@@ -214,8 +224,20 @@ function shortestChain(graph: Graph, from: string, to: string, blood: boolean): 
 }
 
 /** The word for a chain, or the chain spelled out when there is none. */
-export function nameOf(steps: KinStep[]): { name: RelationName; described: boolean } {
+/**
+ * In Marathi some words depend on who is asking: a man's brother's son is his पुतण्या, but a
+ * woman's brother's son is her भाचा. "askerMale" is the gender of the person the chain starts from.
+ */
+const WOMAN_ASKING: Record<string, RelationName> = {
+  BS: words("Nephew (brother's son)", "भाचा", "m"),
+  BD: words("Niece (brother's daughter)", "भाची", "f"),
+};
+
+export function nameOf(steps: KinStep[], askerMale = true): { name: RelationName; described: boolean } {
   const key = steps.map((s) => s.code).join("");
+  if (!askerMale && WOMAN_ASKING[key]) return { name: WOMAN_ASKING[key], described: false };
+  // A brother's wife: वहिनी when he is older, भावजय when he is younger.
+  if (key === "BW" && steps[0]!.age === "younger") return { name: words("Sister-in-law (brother's wife)", "भावजय", "f"), described: false };
   const only = steps.length === 1 ? steps[0]! : undefined;
   // A brother or sister: older or younger, and half when only one parent is shared.
   if (only && (only.code === "B" || only.code === "Z")) {
@@ -262,11 +284,12 @@ export function relationBetween(people: KinPerson[], links: KinLink[], from: str
   const graph = new Graph(people, links);
   const steps = shortestChain(graph, from, to, false);
   if (!steps) return null;
-  const main: Relation = { steps, ...nameOf(steps) };
+  const askerMale = graph.male(from);
+  const main: Relation = { steps, ...nameOf(steps, askerMale) };
   let also: Relation | null = null;
   if (steps.some((s) => s.code === "H" || s.code === "W")) {
     const blood = shortestChain(graph, from, to, true);
-    if (blood) also = { steps: blood, ...nameOf(blood) };
+    if (blood) also = { steps: blood, ...nameOf(blood, askerMale) };
   }
   return { main, also };
 }

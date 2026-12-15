@@ -98,3 +98,23 @@ test("married cousins show both relations; strangers and the same person show no
   assert.equal(rel("sachin", "stranger"), null);
   assert.equal(rel("sachin", "sachin"), null);
 });
+
+test("words that depend on who is asking: पुतण्या or भाचा", () => {
+  // Ajay is Vijay's brother; give him a son, Yash, and a wife, Sonal.
+  add("sonal", "FEMALE"); add("yash", "MALE");
+  marry("ajay", "sonal"); child("yash", "ajay", "sonal");
+  assert.deepEqual(name("vijay", "yash"), ["Nephew (brother's son)", "पुतण्या"]); // a man's brother's son
+  assert.deepEqual(name("asha", "yash"), ["Nephew (husband's brother's son)", "पुतण्या"]); // काकू's nephew
+  assert.deepEqual(name("asha", "rohan"), ["Son", "मुलगा"]);
+  // A woman's brother's son is her भाचा: Sachin's son Om, from his sisters.
+  assert.deepEqual(name("asha", "om"), ["Nephew (brother's son)", "भाचा"]);
+  assert.deepEqual(name("ramdas", "om"), ["Grandson", "नातू"]);
+  // A man's wife's brother's son, and a woman's husband's sister's son.
+  assert.deepEqual(name("vijay", "om"), ["Nephew (wife's brother's son)", "भाचा"]);
+  assert.deepEqual(name("priya", "rohan"), ["Nephew (husband's sister's son)", "भाचा"]);
+  // A brother's wife: वहिनी for an elder brother, भावजय for a younger one.
+  assert.deepEqual(name("asha", "priya"), ["Sister-in-law (brother's wife)", "वहिनी"]);
+  add("anil", "MALE", 1990); add("rekha", "FEMALE");
+  child("anil", "ramdas", "kamal"); marry("anil", "rekha");
+  assert.deepEqual(name("sachin", "rekha"), ["Sister-in-law (brother's wife)", "भावजय"]);
+});
