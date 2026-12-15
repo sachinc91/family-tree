@@ -93,6 +93,17 @@ const NAMED: Record<string, RelationName> = {
   MBD: words("Cousin (mother's brother's daughter)", "मामे बहीण", "f"),
   MZS: words("Cousin (mother's sister's son)", "मावस भाऊ", "m"),
   MZD: words("Cousin (mother's sister's daughter)", "मावस बहीण", "f"),
+  // The father's side one generation further out (चुलत): a father's cousin is a चुलत काका and
+  // the cousin's child a चुलत पुतण्या, usually called काका and पुतण्या.
+  FFBS: words("Uncle (father's cousin)", "चुलत काका", "hm", "काका"),
+  FFBSW: words("Aunt (father's cousin's wife)", "चुलत काकू", "hf", "काकू"),
+  FFBD: words("Aunt (father's cousin)", "चुलत आत्या", "hf", "आत्या"),
+  FBSS: words("Nephew (cousin's son)", "चुलत पुतण्या", "m", "पुतण्या"),
+  FBSD: words("Niece (cousin's daughter)", "चुलत पुतणी", "f", "पुतणी"),
+  FBDS: words("Nephew (cousin's son)", "चुलत भाचा", "m", "भाचा"),
+  FBDD: words("Niece (cousin's daughter)", "चुलत भाची", "f", "भाची"),
+  FFBSS: words("Second cousin (father's cousin's son)", "चुलत भाऊ", "m"),
+  FFBSD: words("Second cousin (father's cousin's daughter)", "चुलत बहीण", "f"),
   // Nephews and nieces: a brother's child is a पुतण्या and a sister's a भाचा, for a man and
   // a woman alike (आत्या – पुतण्या, मावशी – भाचा). A spouse's nephew takes the spouse's word.
   BS: words("Nephew (brother's son)", "पुतण्या", "m"),

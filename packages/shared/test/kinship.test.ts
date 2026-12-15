@@ -152,3 +152,17 @@ test("half and step brothers and sisters", () => {
   assert.deepEqual(name("neha", "vikas"), ["Half-brother", "एक पालक समान असलेला भाऊ"]);
   assert.deepEqual(name("sachin", "sunita"), ["Stepmother", "सावत्र आई"]);
 });
+
+test("the father's cousin and the cousin's children: चुलत काका and चुलत पुतण्या", () => {
+  // As in the owner's family: Dagdu -> Ganpat -> Ramdas -> Sachin, and Dagdu -> Shripati -> Vinayak.
+  for (const id of ["dagdu", "ganpat", "shripati", "r2", "s2", "vinayak", "v-son", "r2-daughter", "vinayak-wife"]) add(id, id.includes("daughter") || id.includes("wife") ? "FEMALE" : "MALE");
+  child("ganpat", "dagdu"); child("shripati", "dagdu"); child("r2", "ganpat"); child("vinayak", "shripati");
+  child("s2", "r2"); child("v-son", "vinayak"); child("r2-daughter", "r2"); marry("vinayak", "vinayak-wife");
+  assert.deepEqual(name("vinayak", "s2"), ["Nephew (cousin's son)", "चुलत पुतण्या"]);
+  assert.equal(rel("vinayak", "s2")!.main.name.alt, "पुतण्या");
+  assert.deepEqual(name("s2", "vinayak"), ["Uncle (father's cousin)", "चुलत काका"]);
+  assert.deepEqual(name("s2", "vinayak-wife"), ["Aunt (father's cousin's wife)", "चुलत काकू"]);
+  assert.deepEqual(name("vinayak", "r2-daughter"), ["Niece (cousin's daughter)", "चुलत पुतणी"]);
+  assert.deepEqual(name("s2", "v-son"), ["Second cousin (father's cousin's son)", "चुलत भाऊ"]);
+  assert.equal(marathiSentence("सचिन", "विनायक", rel("vinayak", "s2")!.main.name, false), "सचिन हा विनायकचा चुलत पुतण्या आहे.");
+});
