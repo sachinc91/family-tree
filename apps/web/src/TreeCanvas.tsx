@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import dagre from "@dagrejs/dagre";
 import {
   Background,
@@ -15,13 +15,13 @@ import {
 import "@xyflow/react/dist/style.css";
 import type { Around, TreePerson } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
-import { IconEye } from "./Icons.tsx";
+import { IconEye, IconTarget } from "./Icons.tsx";
 import { useShownName } from "./language.tsx";
 import { byAge } from "./treeView.ts";
 
 const NODE_WIDTH = 200;
 /** Every card is exactly this tall, so the lines meet it where the layout expects. */
-const NODE_HEIGHT = 224;
+const NODE_HEIGHT = 236;
 
 type PersonNodeData = {
   person: TreePerson;
@@ -30,8 +30,11 @@ type PersonNodeData = {
   isLoading: boolean;
   /** 6.3.8: whether expanding them would bring anyone new onto the screen. */
   hasMore: boolean;
+  /** 6.3.9: "Brother-in-law", "Married in", "née Chinchwade"…; empty for most. */
+  tag: string | undefined;
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
+  onCenter: (id: string) => void;
 };
 type PersonNode = Node<PersonNodeData, "person">;
 
@@ -41,7 +44,7 @@ type PersonNode = Node<PersonNodeData, "person">;
  * node does nothing (6.4). Every value is shown as plain text (1.9).
  */
 function PersonCard({ data }: NodeProps<PersonNode>) {
-  const { person, isCenter, isExpanded, isLoading, hasMore, onToggle, onViewDetails } = data;
+  const { person, isCenter, isExpanded, isLoading, hasMore, tag, onToggle, onViewDetails, onCenter } = data;
   const female = person.gender === "FEMALE";
   const name = useShownName()(person.fullName);
   return (
@@ -50,15 +53,30 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       aria-label={name}
       data-testid="tree-node"
       style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
-      className={`flex flex-col items-center gap-1.5 overflow-hidden rounded-2xl border bg-surface pb-3 text-center shadow-card ${
+      className={`relative flex flex-col items-center gap-1 overflow-hidden rounded-2xl border bg-surface pb-3 text-center shadow-card ${
         isCenter ? "border-brand ring-2 ring-brand" : "border-line"
       }`}
     >
       <Handle id="t" type="target" position={Position.Top} isConnectable={false} className="!opacity-0" />
       <Handle id="l" type="target" position={Position.Left} isConnectable={false} className="!opacity-0" />
       <Handle id="r" type="source" position={Position.Right} isConnectable={false} className="!opacity-0" />
+      <Handle id="sr" type="source" position={Position.Right} isConnectable={false} className="!opacity-0" style={{ top: "88%" }} />
+      <Handle id="sl" type="target" position={Position.Left} isConnectable={false} className="!opacity-0" style={{ top: "88%" }} />
       {/* The coloured edge is a cue only; the gender is also shown by the avatar. */}
       <div className={`h-1.5 w-full ${female ? "bg-female" : "bg-male"}`} />
+      {/* Centers the tree on this person, keeping the view; in the Relationship view this
+          changes whose point of view it is (6.3.9). */}
+      {!isCenter && (
+        <button
+          type="button"
+          aria-label="Show their family"
+          title="Show their family"
+          onClick={() => onCenter(person.id)}
+          className="nopan nodrag absolute top-3 right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+        >
+          <IconTarget size={18} />
+        </button>
+      )}
       <div className="mt-1.5">
         <Avatar gender={person.gender} size="h-14 w-14" profilePhotoId={person.profilePhotoId} />
       </div>
@@ -68,6 +86,19 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       </span>
       <span data-testid="node-line" className="chip">
         {person.nodeLine}
+      </span>
+      {/* Always the same height, so every card stays the same size. */}
+      <span className="flex h-5 items-center">
+        {tag && (
+          <span
+            data-testid="node-tag"
+            className={`rounded-full px-2 text-xs leading-5 font-semibold ${
+              isCenter ? "bg-brand text-on-brand" : tag === "Married in" ? "bg-female-soft text-ink" : "bg-brand-soft text-ink"
+            }`}
+          >
+            {tag}
+          </span>
+        )}
       </span>
       {/* "nopan": without it a press on a button also starts dragging the canvas, and React Flow
           then swallows the click if the mouse moves even 2px before it is released. */}
@@ -91,6 +122,7 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
           <IconEye size={16} />
           View details
         </button>
+
       </div>
       <Handle id="b" type="source" position={Position.Bottom} isConnectable={false} className="!opacity-0" />
     </div>
@@ -152,8 +184,10 @@ function layout(
   centerId: string,
   expanded: ReadonlySet<string>,
   loading: ReadonlySet<string>,
+  tags: ReadonlyMap<string, string>,
   onToggle: (id: string) => void,
   onViewDetails: (id: string) => void,
+  onCenter: (id: string) => void,
 ) {
   // 6.6.5: dagre keeps the order nodes are added in when nothing crosses, so adding them
   // oldest first (no date last, then by name) draws siblings and children left to right so.
@@ -238,8 +272,10 @@ function layout(
         isExpanded: expanded.has(person.id),
         isLoading: loading.has(person.id),
         hasMore: person.relativeIds.some((id) => !byId.has(id)),
+        tag: tags.get(person.id),
         onToggle,
         onViewDetails,
+        onCenter,
       },
       selectable: false,
       connectable: false,
@@ -284,6 +320,27 @@ function layout(
           selectable: false,
         },
   );
+  // 6.3.9: brothers and sisters (the same parents on screen) are also joined to each other by a
+  // dotted line low on their cards, so a sibling reads differently from a child or a spouse.
+  for (const group of siblings.values()) {
+    const row = [...group].sort((a, b) => at.get(a.id)!.x - at.get(b.id)!.x);
+    for (let i = 1; i < row.length; i++) {
+      const [a, b] = [row[i - 1]!, row[i]!];
+      if (at.get(a.id)!.y !== at.get(b.id)!.y) continue;
+      edges.push({
+        id: `sibling-${a.id}-${b.id}`,
+        source: a.id,
+        target: b.id,
+        sourceHandle: "sr",
+        targetHandle: "sl",
+        type: "straight",
+        className: "sibling",
+        zIndex: -1,
+        ariaLabel: `${name(a.id)} and ${name(b.id)} are siblings`,
+        selectable: false,
+      });
+    }
+  }
   return { nodes, edges };
 }
 
@@ -299,13 +356,15 @@ export function TreeCanvas(props: {
   loading: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
+  onCenter: (id: string) => void;
+  tags: ReadonlyMap<string, string>;
   /** After "Expand all" the view fits everyone instead of the center alone. */
   fitAll: boolean;
 }) {
-  const { around, centerId, expanded, loading, onToggle, onViewDetails, fitAll } = props;
+  const { around, centerId, expanded, loading, onToggle, onViewDetails, onCenter, tags, fitAll } = props;
   const { nodes, edges } = useMemo(
-    () => layout(around, centerId, expanded, loading, onToggle, onViewDetails),
-    [around, centerId, expanded, loading, onToggle, onViewDetails],
+    () => layout(around, centerId, expanded, loading, tags, onToggle, onViewDetails, onCenter),
+    [around, centerId, expanded, loading, tags, onToggle, onViewDetails, onCenter],
   );
   return (
     <section aria-label="Family tree" className="absolute inset-0">
@@ -313,7 +372,9 @@ export function TreeCanvas(props: {
         {/* 6.1: on load, the view fits the center person alone at a set zoom, which puts them in the middle. */}
         <ReactFlow
           fitView
-          fitViewOptions={fitAll ? { maxZoom: 0.85 } : { nodes: [{ id: centerId }], minZoom: 0.85, maxZoom: 0.85 }}
+          // After Expand all, the view and expand buttons are laid over the top of the canvas, so the
+          // fitted tree starts below them.
+          fitViewOptions={fitAll ? { maxZoom: 0.85, padding: { top: "96px", bottom: "24px", left: "24px", right: "24px" } } : { nodes: [{ id: centerId }], minZoom: 0.85, maxZoom: 0.85 }}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -328,8 +389,24 @@ export function TreeCanvas(props: {
         >
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} color="var(--line-strong)" />
           <Controls showInteractive={false} position="bottom-right" />
+          <Legend />
         </ReactFlow>
       </ReactFlowProvider>
     </section>
+  );
+}
+
+/** 6.3.9: what each kind of line means. */
+function Legend() {
+  const line = (style: CSSProperties) => <span aria-hidden="true" className="inline-block w-7 border-t-0" style={{ height: 0, ...style }} />;
+  return (
+    <aside
+      aria-label="Line key"
+      className="absolute bottom-3 left-3 z-10 hidden flex-col gap-1 rounded-lg border border-line bg-surface/95 px-3 py-2 text-xs text-ink-2 shadow-card sm:flex"
+    >
+      <span className="flex items-center gap-2">{line({ borderTop: "2px solid var(--edge)" })}Parent and child</span>
+      <span className="flex items-center gap-2">{line({ borderTop: "3.5px solid var(--female)" })}Marriage</span>
+      <span className="flex items-center gap-2">{line({ borderTop: "2px dotted var(--brand)" })}Brother or sister</span>
+    </aside>
   );
 }

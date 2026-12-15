@@ -74,17 +74,24 @@ export function App() {
       />
     );
   }
+  const view = route.view ?? "surname";
   return (
     <TreeScreen
       notice={notice}
       centerId={route.centerId ?? own}
+      view={view}
+      onChangeView={(next) => go({ screen: "tree", centerId: route.centerId, view: next })}
+      onCenter={(id) => {
+        setNotice(null);
+        go({ screen: "tree", centerId: id, view });
+      }}
       onAddPerson={() => {
         setNotice(null);
         go({ screen: "add" });
       }}
       onSelectPerson={(id) => {
         setNotice(null);
-        go({ screen: "tree", centerId: id });
+        go({ screen: "tree", centerId: id, view });
       }}
       onCheckSpellings={() => {
         setNotice(null);

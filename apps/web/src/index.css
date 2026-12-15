@@ -172,9 +172,16 @@ body {
   --xy-controls-button-border-color: var(--line);
   --xy-attribution-background-color: transparent;
 }
+/* 6.3.9: the three kinds of line look different. A parent line is the plain grey one. */
 .react-flow__edge.spouse .react-flow__edge-path {
   stroke: var(--female);
+  stroke-width: 3.5;
+}
+.react-flow__edge.sibling .react-flow__edge-path {
+  stroke: var(--brand);
   stroke-width: 2;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
 }
 .react-flow__controls {
   box-shadow: var(--shadow);

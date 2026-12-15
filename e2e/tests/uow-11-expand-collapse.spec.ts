@@ -21,7 +21,7 @@ import {
   updateThroughApi,
 } from "../fixtures/person-form.ts";
 import { signInAsAdmin } from "../fixtures/session.ts";
-import { allNodes, openTreeOn, spouseLineBetween, treeLine, treeNode } from "../fixtures/tree.ts";
+import { allNodes, chooseView, openTreeOn, spouseLineBetween, treeLine, treeNode } from "../fixtures/tree.ts";
 import { ARUN, SEEDED_PERSON as RAVI, SITA, TREE } from "../fixtures/test-data.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -118,7 +118,9 @@ test.describe("AC-ft-199 | 6.3.5 | SC-14 | happy — the center starts expanded"
 // "Expand all" (asked for by the owner, 2026-12-15). Not an AC.
 // ---------------------------------------------------------------------------------------
 
-test.describe("expand all | 6.3 | everyone connected to the center", () => {
+// Since 6.3.9 (2026-12-15) Expand all follows the view: an in-law's father shows only in the
+// Extended Family view, so this test uses that view. uow-24-view-modes covers the others.
+test.describe("expand all | 6.3.7 | everyone in the Extended Family view", () => {
   test("shows relatives at any distance, spouses and in-laws, then collapses back", async ({ page }) => {
     const { gopal } = await theMehtaFamily(page);
     const hari = await createThroughApi(page, { fullName: "Hari Mehta", gender: "MALE" });
@@ -130,6 +132,7 @@ test.describe("expand all | 6.3 | everyone connected to the center", () => {
     await createThroughApi(page, { fullName: "Nobody Linked", gender: "MALE" });
     await openTreeOn(page, ARUN.id);
     await expect(treeNode(page, "Mohan Shah")).toHaveCount(0);
+    await chooseView(page, "Extended Family");
 
     await page.getByRole("button", { name: "Expand all" }).click();
 

@@ -41,7 +41,7 @@ export function nameParts(fullName: string): { firstName: string; lastName: stri
  * and last name: `anyMiddle("Delete Arun Mehta?")` also matches "Delete Arun Ravi Mehta?". The
  * middle names themselves are checked in uow-22-names.spec.ts.
  */
-const SURNAMES = "Mehta|Shah|Joshi|Rao";
+const SURNAMES = "Mehta|Shah|Joshi|Rao|Chinchwade|Patil|Pawar|Shinde|Jadhav|More";
 
 export const anyMiddle = (text: string) =>
   text

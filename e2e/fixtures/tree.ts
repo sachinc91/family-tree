@@ -29,3 +29,15 @@ export function treeLine(page: Page, name: string) {
 export function spouseLineBetween(page: Page, a: string, b: string) {
   return treeLine(page, TREE.spouseLine(a, b)).or(treeLine(page, TREE.spouseLine(b, a)));
 }
+
+/** 6.3.9: switch the tree to "Surname Family", "Extended Family" or "Relationship". */
+export async function chooseView(page: Page, name: "Surname Family" | "Extended Family" | "Relationship") {
+  const option = page.getByRole("radiogroup", { name: "Tree view" }).getByRole("radio", { name, exact: true });
+  await option.click();
+  await expect(option).toHaveAttribute("aria-checked", "true");
+}
+
+/** The short line on a card: a relation ("Brother-in-law"), "Married in" or "née …" (6.3.9). */
+export function nodeTag(page: Page, fullName: string) {
+  return treeNode(page, fullName).getByTestId("node-tag");
+}
