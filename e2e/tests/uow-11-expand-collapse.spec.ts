@@ -174,7 +174,10 @@ test.describe("spouses | 6.3.6 | everyone on screen has their husband or wife be
     await expect(treeNode(page, "Neha Shah")).toHaveCount(1);
     await expect(spouseLineBetween(page, "Kiran Mehta", "Neha Shah")).toHaveCount(1);
     await expect(treeNode(page, "Mohan Shah")).toHaveCount(0);
-    await expandButton(page, "Neha Shah").click();
+    // Owner, 2026-12-15: a married woman has no expand button (her husband's card has the links);
+    // her own family is one tap away through "Show their family".
+    await expect(expandButton(page, "Neha Shah")).toHaveCount(0);
+    await treeNode(page, "Neha Shah").getByRole("button", { name: "Show their family" }).click();
     await expect(treeNode(page, "Mohan Shah")).toHaveCount(1);
   });
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The site's mark (Icons.tsx, Logo) on a full square, kept inside the middle 60% so a phone can
+       crop it to a circle or a rounded square (a "maskable" icon). -->
+  <rect width="512" height="512" fill="#1f6f5c"/>
+  <g transform="translate(256 256) scale(9.5) translate(-16 -16)">
+    <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 25V15M16 15 9 10M16 15l7-5M16 20l-5-3M16 20l5-3"/>
+    </g>
+    <g fill="#fff">
+      <circle cx="9" cy="9" r="2.4"/>
+      <circle cx="23" cy="9" r="2.4"/>
+      <circle cx="16" cy="6.5" r="2.4"/>
+    </g>
+  </g>
+</svg>

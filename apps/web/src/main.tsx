@@ -16,3 +16,9 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Add to home screen (PWA): only the built site registers it, and never in automated tests,
+// so the tests see exactly the requests they always have.
+if (import.meta.env.PROD && "serviceWorker" in navigator && !navigator.webdriver) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"));
+}

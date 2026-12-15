@@ -7,12 +7,14 @@ import { IconArrowLeft, IconRelation } from "./Icons.tsx";
 import { LanguageSelect, useLanguage, useShownName } from "./language.tsx";
 import { NameSpelling } from "./NameSpelling.tsx";
 import { PhotoGallery } from "./PhotoSection.tsx";
+import { PhotoViewer } from "./PhotoViewer.tsx";
+import { useIsPhone } from "./usePhone.ts";
 
 /** A web link is made clickable only when it really is http or https (1.5.3, 1.9). */
-const isWebLink = (value: string) => /^https?:\/\//i.test(value);
+export const isWebLink = (value: string) => /^https?:\/\//i.test(value);
 
 /** The fields to show, in §8.1 order. A field with nothing in it is left out, not shown blank (§8.1). */
-function fieldsOf(person: PersonDetails): { label: string; value: string; link?: boolean; long?: boolean }[] {
+export function fieldsOf(person: PersonDetails): { label: string; value: string; link?: boolean; long?: boolean }[] {
   const rows = [
     { label: "Gender", value: person.gender === "MALE" ? "Male" : "Female" },
     { label: "Birth date", value: formatDate(person.birthDate) },
@@ -50,6 +52,8 @@ export function DetailsScreen(props: {
   const found = useQuery({ queryKey: ["details", id], queryFn: () => fetchDetails(id) });
   const shown = useShownName();
   const { language } = useLanguage();
+  const phone = useIsPhone();
+  const [photoAt, setPhotoAt] = useState<number | null>(null);
   if (found.data === undefined) return null;
   const person = found.data;
   if (person === null) return <p className="p-6 text-center text-ink-2">This person no longer exists.</p>;
@@ -118,7 +122,9 @@ export function DetailsScreen(props: {
               photos={person.photos}
               profilePhotoId={person.profilePhotoId}
               onChanged={() => void found.refetch()}
+              onOpen={phone ? setPhotoAt : undefined}
             />
+            {photoAt !== null && <PhotoViewer photos={person.photos} start={photoAt} onClose={() => setPhotoAt(null)} />}
           </section>
         )}
 

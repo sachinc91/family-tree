@@ -8,6 +8,8 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
+  useStore,
   type Edge,
   type Node,
   type NodeProps,
@@ -28,6 +30,12 @@ type PersonNodeData = {
   isCenter: boolean;
   isExpanded: boolean;
   isLoading: boolean;
+  /**
+   * Owner, 2026-12-15: a married woman has no expand/collapse button, because her husband's card
+   * brings in their marriage and children. Her own birth family is one tap away through "Show
+   * their family". The person the tree is centred on always keeps hers.
+   */
+  canToggle: boolean;
   /** 6.3.8: whether expanding them would bring anyone new onto the screen. */
   hasMore: boolean;
   /** 6.3.9: "Brother-in-law", "Married in", "née Chinchwade"…; empty for most. */
@@ -35,6 +43,8 @@ type PersonNodeData = {
   onToggle: (id: string) => void;
   onViewDetails: (id: string) => void;
   onCenter: (id: string) => void;
+  /** 8.5: on a phone, a zoomed-out card shows only the name, and a tap zooms in on it. */
+  phone: boolean;
 };
 type PersonNode = Node<PersonNodeData, "person">;
 
@@ -43,10 +53,31 @@ type PersonNode = Node<PersonNodeData, "person">;
  * and "View details" (6.4). Only the two buttons do anything; clicking elsewhere on the
  * node does nothing (6.4). Every value is shown as plain text (1.9).
  */
-function PersonCard({ data }: NodeProps<PersonNode>) {
-  const { person, isCenter, isExpanded, isLoading, hasMore, tag, onToggle, onViewDetails, onCenter } = data;
+function PersonCard({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps<PersonNode>) {
+  const { person, isCenter, isExpanded, isLoading, hasMore, tag, onToggle, onViewDetails, onCenter, canToggle } = data;
   const female = person.gender === "FEMALE";
   const name = useShownName()(person.fullName);
+  // Re-renders only when the zoom crosses the line, not on every zoom step.
+  const far = useStore((s) => data.phone && s.transform[2] < FAR_ZOOM);
+  const flow = useReactFlow();
+  if (far) {
+    return (
+      <button
+        type="button"
+        data-testid="tree-node"
+        aria-label={`Zoom in on ${name}`}
+        onClick={() => void flow.setCenter(positionAbsoluteX + NODE_WIDTH / 2, positionAbsoluteY + NODE_HEIGHT / 2, { zoom: 0.8, duration: 300 })}
+        style={{ width: NODE_WIDTH, height: NODE_HEIGHT, pointerEvents: "all" }}
+        className={`relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border-4 bg-surface px-3 text-center ${
+          isCenter ? "border-brand" : female ? "border-female" : "border-male"
+        }`}
+      >
+        <Handles />
+        <span className="line-clamp-3 text-3xl leading-tight font-bold break-words">{name}</span>
+        {tag && <span className="line-clamp-1 text-xl font-semibold text-ink-2">{tag}</span>}
+      </button>
+    );
+  }
   return (
     <div
       role="group"
@@ -57,11 +88,7 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
         isCenter ? "border-brand ring-2 ring-brand" : "border-line"
       }`}
     >
-      <Handle id="t" type="target" position={Position.Top} isConnectable={false} className="!opacity-0" />
-      <Handle id="l" type="target" position={Position.Left} isConnectable={false} className="!opacity-0" />
-      <Handle id="r" type="source" position={Position.Right} isConnectable={false} className="!opacity-0" />
-      <Handle id="sr" type="source" position={Position.Right} isConnectable={false} className="!opacity-0" style={{ top: "88%" }} />
-      <Handle id="sl" type="target" position={Position.Left} isConnectable={false} className="!opacity-0" style={{ top: "88%" }} />
+      <Handles />
       {/* The coloured edge is a cue only; the gender is also shown by the avatar. */}
       <div className={`h-1.5 w-full ${female ? "bg-female" : "bg-male"}`} />
       {/* Centers the tree on this person, keeping the view; in the Relationship view this
@@ -105,27 +132,45 @@ function PersonCard({ data }: NodeProps<PersonNode>) {
       <div className="nopan mt-auto flex items-center gap-2">
         {/* 6.3: "−" while this node shows its relatives, "+" otherwise; the center starts expanded (6.3.5). */}
         {/* 6.3.8: dimmed when everyone they would show is already on screen. It still works. */}
-        <button
-          type="button"
-          aria-label={isExpanded ? "Collapse" : "Expand"}
-          aria-expanded={isExpanded}
-          aria-busy={isLoading}
-          title={!isExpanded && !hasMore ? "No one more to show" : undefined}
-          onClick={() => onToggle(person.id)}
-          className={`nodrag btn min-w-11 rounded-full px-0 text-lg leading-none ${isLoading ? "animate-pulse" : ""} ${
-            !isExpanded && !hasMore ? "opacity-40" : ""
-          }`}
-        >
-          {isExpanded ? "−" : "+"}
-        </button>
+        {canToggle && (
+          <button
+            type="button"
+            aria-label={isExpanded ? "Collapse" : "Expand"}
+            aria-expanded={isExpanded}
+            aria-busy={isLoading}
+            title={!isExpanded && !hasMore ? "No one more to show" : undefined}
+            onClick={() => onToggle(person.id)}
+            className={`nodrag btn min-w-11 rounded-full px-0 text-lg leading-none ${isLoading ? "animate-pulse" : ""} ${
+              !isExpanded && !hasMore ? "opacity-40" : ""
+            }`}
+          >
+            {isExpanded ? "−" : "+"}
+          </button>
+        )}
         <button type="button" onClick={() => onViewDetails(person.id)} className="nodrag btn btn-small">
           <IconEye size={16} />
           View details
         </button>
 
       </div>
-      <Handle id="b" type="source" position={Position.Bottom} isConnectable={false} className="!opacity-0" />
     </div>
+  );
+}
+
+/** Below this zoom a phone shows the simple card (8.5). */
+const FAR_ZOOM = 0.5;
+
+/** Where the lines meet a card: every card has the same ones, so the lines don't move. */
+function Handles() {
+  return (
+    <>
+      <Handle id="t" type="target" position={Position.Top} isConnectable={false} className="!opacity-0" />
+      <Handle id="l" type="target" position={Position.Left} isConnectable={false} className="!opacity-0" />
+      <Handle id="r" type="source" position={Position.Right} isConnectable={false} className="!opacity-0" />
+      <Handle id="sr" type="source" position={Position.Right} isConnectable={false} className="!opacity-0" style={{ top: "88%" }} />
+      <Handle id="sl" type="target" position={Position.Left} isConnectable={false} className="!opacity-0" style={{ top: "88%" }} />
+      <Handle id="b" type="source" position={Position.Bottom} isConnectable={false} className="!opacity-0" />
+    </>
   );
 }
 
@@ -188,6 +233,7 @@ function layout(
   onToggle: (id: string) => void,
   onViewDetails: (id: string) => void,
   onCenter: (id: string) => void,
+  phone: boolean,
 ) {
   // 6.6.5: dagre keeps the order nodes are added in when nothing crosses, so adding them
   // oldest first (no date last, then by name) draws siblings and children left to right so.
@@ -260,6 +306,8 @@ function layout(
   };
 
   const byId = new Map(around.people.map((p) => [p.id, p]));
+  // Everyone with a husband or wife on screen, whatever the marriage's status.
+  const married = new Set(around.links.flatMap((l) => (l.kind === "spouse" ? [l.a, l.b] : [])));
   const nodes: PersonNode[] = around.people.map((person) => {
     const { x, y } = at.get(person.id)!;
     return {
@@ -272,11 +320,16 @@ function layout(
         isExpanded: expanded.has(person.id),
         isLoading: loading.has(person.id),
         hasMore: person.relativeIds.some((id) => !byId.has(id)),
+        canToggle: person.id === centerId || person.gender !== "FEMALE" || !married.has(person.id),
         tag: tags.get(person.id),
         onToggle,
         onViewDetails,
         onCenter,
+        phone,
       },
+      // 8.5: every card is the same size, so a phone tells React Flow at once; it can then skip
+      // drawing the off-screen cards, instead of drawing them all first to measure them.
+      ...(phone && { width: NODE_WIDTH, height: NODE_HEIGHT }),
       selectable: false,
       connectable: false,
       // React Flow turns pointer events off on nodes that can't be dragged or selected, which
@@ -360,12 +413,22 @@ export function TreeCanvas(props: {
   tags: ReadonlyMap<string, string>;
   /** After "Expand all" the view fits everyone instead of the center alone. */
   fitAll: boolean;
+  /** 8.5: the phone layout. Desktop leaves it out and nothing changes there. */
+  phone?: boolean;
 }) {
-  const { around, centerId, expanded, loading, onToggle, onViewDetails, onCenter, tags, fitAll } = props;
+  const { around, centerId, expanded, loading, onToggle, onViewDetails, onCenter, tags, fitAll, phone = false } = props;
   const { nodes, edges } = useMemo(
-    () => layout(around, centerId, expanded, loading, tags, onToggle, onViewDetails, onCenter),
-    [around, centerId, expanded, loading, tags, onToggle, onViewDetails, onCenter],
+    () => layout(around, centerId, expanded, loading, tags, onToggle, onViewDetails, onCenter, phone),
+    [around, centerId, expanded, loading, tags, onToggle, onViewDetails, onCenter, phone],
   );
+  // 8.5: a phone opens on the person with their husband or wife, fitted to the screen width.
+  const besideCenter = useMemo(
+    () => [centerId, ...around.links.flatMap((l) => (l.kind === "spouse" && (l.a === centerId || l.b === centerId) ? [l.a === centerId ? l.b : l.a] : []))],
+    [around, centerId],
+  );
+  // After "Expand all" the whole family is far too wide for a phone, so it opens on the same
+  // people, zoomed out to the name-only cards; the fit button shows everyone.
+  const phoneFit = { nodes: besideCenter.map((id) => ({ id })), ...(fitAll ? { minZoom: 0.35, maxZoom: 0.35 } : { maxZoom: 0.85, minZoom: 0.3 }), padding: 0.06 };
   return (
     <section aria-label="Family tree" className="absolute inset-0">
       <ReactFlowProvider>
@@ -374,7 +437,7 @@ export function TreeCanvas(props: {
           fitView
           // After Expand all, the view and expand buttons are laid over the top of the canvas, so the
           // fitted tree starts below them.
-          fitViewOptions={fitAll ? { maxZoom: 0.85, padding: { top: "96px", bottom: "24px", left: "24px", right: "24px" } } : { nodes: [{ id: centerId }], minZoom: 0.85, maxZoom: 0.85 }}
+          fitViewOptions={phone ? phoneFit : fitAll ? { maxZoom: 0.85, padding: { top: "96px", bottom: "24px", left: "24px", right: "24px" } } : { nodes: [{ id: centerId }], minZoom: 0.85, maxZoom: 0.85 }}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -383,7 +446,9 @@ export function TreeCanvas(props: {
           elementsSelectable={false}
           panOnDrag
           zoomOnPinch
-          minZoom={0.2}
+          minZoom={phone ? 0.05 : 0.2}
+          // 8.5: a phone draws only the cards on screen, so a large family stays quick.
+          onlyRenderVisibleElements={phone}
           maxZoom={2}
           colorMode="system"
         >

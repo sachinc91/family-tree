@@ -91,11 +91,14 @@ export function PhotoGallery({
   photos,
   profilePhotoId,
   onChanged,
+  onOpen,
 }: {
   personId: string;
   photos: Photo[];
   profilePhotoId: string | null;
   onChanged: () => void;
+  /** 8.5: on a phone, a tap on a photo opens it full screen. */
+  onOpen?: (index: number) => void;
 }) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,6 +130,7 @@ export function PhotoGallery({
                 width={photo.width}
                 height={photo.height}
                 className="aspect-square w-full object-cover"
+                {...(onOpen && { role: "button", tabIndex: 0, onClick: () => onOpen(index), onKeyDown: (e: { key: string }) => e.key === "Enter" && onOpen(index) })}
               />
               <div className="flex flex-col gap-1 p-2">
                 {isProfile ? (

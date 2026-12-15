@@ -118,6 +118,10 @@ export function App() {
         setNotice(null);
         go({ screen: "details", id });
       }}
+      onEdit={(id) => {
+        setNotice(null);
+        go({ screen: "edit", id });
+      }}
     />
   );
 }

@@ -101,3 +101,26 @@ export const IconTarget = ({ size }: { size?: number }) => (
     <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
   </Icon>
 );
+export const IconMenu = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </Icon>
+);
+/** The phone's one-person-at-a-time tree (8.5). */
+export const IconFocus = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <rect x="8" y="2" width="8" height="5" rx="1.5" />
+    <rect x="5" y="10" width="14" height="5" rx="1.5" />
+    <rect x="8" y="18" width="8" height="4" rx="1.5" />
+    <path d="M12 7v3M12 15v3" />
+  </Icon>
+);
+/** The whole canvas, as on a desktop. */
+export const IconTree = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <rect x="9" y="2" width="6" height="5" rx="1" />
+    <rect x="2" y="17" width="6" height="5" rx="1" />
+    <rect x="16" y="17" width="6" height="5" rx="1" />
+    <path d="M12 7v5M5 17v-5h14v5" />
+  </Icon>
+);
