@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { AddFamilyDialog } from "./AddFamilyDialog.tsx";
 import { fetchDetails } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
 import { BottomSheet } from "./BottomSheet.tsx";
 import { fieldsOf, isWebLink } from "./DetailsScreen.tsx";
-import { IconEye, IconTarget } from "./Icons.tsx";
+import { IconEye, IconTarget, IconUserPlus } from "./Icons.tsx";
 import { PhotoViewer } from "./PhotoViewer.tsx";
 import { useShownName } from "./language.tsx";
 
@@ -26,6 +27,9 @@ export function PersonSheet(props: {
   const found = useQuery({ queryKey: ["details", id], queryFn: () => fetchDetails(id) });
   const shown = useShownName();
   const [photoAt, setPhotoAt] = useState<number | null>(null);
+  /** "Add family": the dialog, and what the last save added. */
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
   const person = found.data;
 
   return (
@@ -53,7 +57,19 @@ export function PersonSheet(props: {
             <button type="button" onClick={onEdit} className="btn btn-primary">
               Edit
             </button>
+            <button type="button" onClick={() => {
+                setAdded(null);
+                setAdding(true);
+              }} className="btn col-span-2">
+              <IconUserPlus />
+              Add family
+            </button>
           </div>
+          {added && (
+            <p role="status" className="rounded-lg bg-brand-soft px-3 py-2">
+              {added}
+            </p>
+          )}
           <dl className="flex flex-col gap-2">
             {fieldsOf(person).map((f) => (
               <div key={f.label} className="flex flex-col">
@@ -85,6 +101,16 @@ export function PersonSheet(props: {
             </section>
           )}
         </div>
+      )}
+      {person && adding && (
+        <AddFamilyDialog
+          person={person}
+          onClose={() => setAdding(false)}
+          onSaved={(message) => {
+            setAdding(false);
+            setAdded(message);
+          }}
+        />
       )}
       {person && photoAt !== null && <PhotoViewer photos={person.photos} start={photoAt} onClose={() => setPhotoAt(null)} />}
     </BottomSheet>

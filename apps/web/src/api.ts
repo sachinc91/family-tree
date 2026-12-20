@@ -226,6 +226,11 @@ export async function deletePerson(id: string, answer: string): Promise<{ ok: tr
 export type PersonDetails = {
   id: string;
   fullName: string;
+  lastName: string;
+  /** "Add family": ancestors can be added only when this is null. */
+  father: { id: string } | null;
+  /** "Add family": the other parent of new children is picked from these. */
+  spouses: { person: { id: string; fullName: string; lastName: string }; status: SpouseStatus }[];
   gender: "MALE" | "FEMALE";
   birthDate: ApiDate;
   status: "ALIVE" | "DECEASED";
@@ -259,6 +264,34 @@ export async function uploadPhoto(personId: string, jpg: Blob): Promise<UploadRe
   const body = (await response.json().catch(() => null)) as { errors?: { message: string }[] } | null;
   return { ok: false, message: body?.errors?.[0]?.message ?? PHOTO_MESSAGES.photoRefused };
 }
+
+/** One new ancestor as sent: the father first, then his father, and so on. */
+export type NewAncestor = { firstName: string; lastName: string; deceased: boolean };
+
+/** One new child as sent. */
+export type NewChild = { firstName: string; lastName: string; gender: "MALE" | "FEMALE" };
+
+export type QuickAddResult = { ok: true } | { ok: false; messages: string[] };
+
+/** "Add family" saves (Owner, 2026-12-20). 409 and 422 carry the messages to show; nothing was saved. */
+async function quickAdd(path: string, body: unknown): Promise<QuickAddResult> {
+  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (response.status === 201) return { ok: true };
+  if (response.status === 404) return { ok: false, messages: ["This person no longer exists."] };
+  if (response.status === 409 || response.status === 422) {
+    const refused = (await response.json()) as { errors: FieldError[] };
+    return { ok: false, messages: refused.errors.map((e) => e.message) };
+  }
+  throw new Error(`POST ${path} failed with ${response.status}`);
+}
+
+/** POST /api/people/{id}/ancestors: 409 means a father is already set. */
+export const addAncestors = (personId: string, ancestors: NewAncestor[]) =>
+  quickAdd(`/api/people/${encodeURIComponent(personId)}/ancestors`, { ancestors });
+
+/** POST /api/people/{id}/children: the other parent is one of the person's spouses, or null. */
+export const addChildren = (personId: string, otherParentId: string | null, children: NewChild[]) =>
+  quickAdd(`/api/people/${encodeURIComponent(personId)}/children`, { otherParentId, children });
 
 export async function fetchDetails(id: string): Promise<PersonDetails | null> {
   const response = await fetch(`/api/people/${encodeURIComponent(id)}`);

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { AddFamilyDialog } from "./AddFamilyDialog.tsx";
 import { deletePerson, fetchDetails, formatDate, type PersonDetails } from "./api.ts";
 import { Avatar } from "./Avatar.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { IconArrowLeft, IconRelation } from "./Icons.tsx";
+import { IconArrowLeft, IconRelation, IconUserPlus } from "./Icons.tsx";
 import { LanguageSelect, useLanguage, useShownName } from "./language.tsx";
 import { NameSpelling } from "./NameSpelling.tsx";
 import { PhotoGallery } from "./PhotoSection.tsx";
@@ -54,6 +55,9 @@ export function DetailsScreen(props: {
   const { language } = useLanguage();
   const phone = useIsPhone();
   const [photoAt, setPhotoAt] = useState<number | null>(null);
+  /** "Add family": the dialog, and what the last save added. */
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
   if (found.data === undefined) return null;
   const person = found.data;
   if (person === null) return <p className="p-6 text-center text-ink-2">This person no longer exists.</p>;
@@ -81,6 +85,13 @@ export function DetailsScreen(props: {
                 How are we related?
               </button>
             )}
+            <button type="button" onClick={() => {
+                setAdded(null);
+                setAdding(true);
+              }} className="btn">
+              <IconUserPlus />
+              Add family
+            </button>
             <button type="button" onClick={onEdit} className="btn btn-primary">
               Edit
             </button>
@@ -93,6 +104,11 @@ export function DetailsScreen(props: {
             </button>
           </div>
         </section>
+        {added && (
+          <p role="status" className="rounded-lg bg-brand-soft px-3 py-2">
+            {added}
+          </p>
+        )}
 
         <section className="card">
           <h2 className="card-title">Details</h2>
@@ -152,6 +168,16 @@ export function DetailsScreen(props: {
         )}
         {language === "mr" && <NameSpelling name={person.fullName} />}
       </div>
+      {adding && (
+        <AddFamilyDialog
+          person={person}
+          onClose={() => setAdding(false)}
+          onSaved={(message) => {
+            setAdding(false);
+            setAdded(message);
+          }}
+        />
+      )}
       {confirming && (
         <ConfirmDialog
           // 5.2.1, exactly as written

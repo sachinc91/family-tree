@@ -5,7 +5,11 @@ import { drizzle } from "drizzle-orm/d1";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Context } from "hono";
 import {
+  ANCESTOR_MESSAGES,
+  CHILDREN_MESSAGES,
   checkPersonFields,
+  MOST_ANCESTORS,
+  MOST_CHILDREN,
   PERSON_MESSAGES,
   parentBirthProblem,
   type FieldError,
@@ -305,6 +309,103 @@ export async function editPerson(c: Context<AppEnv>) {
   await runInOrder(db, [...newParentInserts(db, result.parents, now), update, ...spouseWrites.creates, ...spouseWrites.links, db.run(refreshNames())]);
   const row = (await findPerson(db, id))!;
   return c.json(await toPerson(db, row, { storyShortened: result.storyShortened }));
+}
+
+/**
+ * POST /api/people/{id}/ancestors {ancestors: [{firstName, lastName, deceased}]} (Owner, 2026-12-20):
+ * a whole father line at once, the father first. Only for a person with no father: 409 if one is
+ * set (also when one was added since the screen opened). Each new person is Male and the father
+ * of the one before; the person's mother is left as she is. 201 {ids}, or 422 with every broken
+ * rule and nothing saved. All of it is one batch (1.1.5).
+ */
+export async function addAncestors(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const person = await findPerson(db, c.req.param("id")!);
+  if (!person) return c.body(null, 404);
+  if (person.fatherId && (await findPerson(db, person.fatherId))) {
+    return c.json({ errors: [{ field: null, message: ANCESTOR_MESSAGES.fatherAlready }] }, 409);
+  }
+
+  const input = await readBody(c);
+  const sent = Array.isArray(input.ancestors) ? (input.ancestors as unknown[]) : [];
+  if (sent.length === 0) return c.json({ errors: [{ field: "ancestors", message: ANCESTOR_MESSAGES.noNames }] }, 422);
+  if (sent.length > MOST_ANCESTORS) return c.json({ errors: [{ field: "ancestors", message: ANCESTOR_MESSAGES.tooMany }] }, 422);
+
+  const errors: FieldError[] = [];
+  const fields: PersonFields[] = [];
+  sent.forEach((entry, index) => {
+    const line = entry && typeof entry === "object" ? (entry as Record<string, unknown>) : {};
+    const checked = checkPersonFields({
+      firstName: line.firstName,
+      lastName: line.lastName,
+      gender: "MALE", // 2.7.4: every one of them is a father
+      status: line.deceased === true ? "DECEASED" : "ALIVE",
+    });
+    if (checked.ok) fields.push(checked.value);
+    else for (const e of checked.errors) errors.push({ field: "ancestors", message: ANCESTOR_MESSAGES.line(index + 1, e.message) });
+  });
+  if (errors.length > 0) return c.json({ errors }, 422);
+
+  const now = new Date().toISOString();
+  const ids = fields.map(() => crypto.randomUUID());
+  // The oldest first, so each father exists before the son that points at him.
+  const inserts = fields
+    .map((f, i) => db.insert(people).values({ id: ids[i]!, ...toColumns(f), fatherId: ids[i + 1] ?? null, createdAt: now, updatedAt: now }))
+    .reverse();
+  // The version goes up, so an Edit form opened before this can't quietly remove the new father (4.2).
+  const link = db
+    .update(people)
+    .set({ fatherId: ids[0]!, version: sql`${people.version} + 1`, updatedAt: now })
+    .where(and(eq(people.id, person.id), or(isNull(people.fatherId), eq(people.fatherId, person.fatherId ?? ""))));
+  await runInOrder(db, [...inserts, link, db.run(refreshNames())]);
+  return c.json({ ids }, 201);
+}
+
+/**
+ * POST /api/people/{id}/children {otherParentId, children: [{firstName, lastName, gender}]}
+ * (Owner, 2026-12-20): many children at once, by name and gender. The person is their father or
+ * mother by gender; the other parent is one of the person's spouses, or null when not known.
+ * 201 {ids}, or 422 with every broken rule and nothing saved. All of it is one batch (1.1.5).
+ */
+export async function addChildren(c: Context<AppEnv>) {
+  const db = drizzle(c.env.DB);
+  const person = await findPerson(db, c.req.param("id")!);
+  if (!person) return c.body(null, 404);
+
+  const input = await readBody(c);
+  const sent = Array.isArray(input.children) ? (input.children as unknown[]) : [];
+  if (sent.length === 0) return c.json({ errors: [{ field: "children", message: CHILDREN_MESSAGES.noChildren }] }, 422);
+  if (sent.length > MOST_CHILDREN) return c.json({ errors: [{ field: "children", message: CHILDREN_MESSAGES.tooMany }] }, 422);
+
+  const errors: FieldError[] = [];
+  let other: PersonRow | undefined;
+  if (typeof input.otherParentId === "string") {
+    other = await findPerson(db, input.otherParentId);
+    if (!other) errors.push({ field: "otherParent", message: PERSON_MESSAGES.personGone });
+    else if (!(await spousesOf(db, person.id)).some((s) => s.person.id === other!.id)) {
+      errors.push({ field: "otherParent", message: CHILDREN_MESSAGES.otherParentNotSpouse });
+    } else if (other.gender === person.gender) errors.push({ field: "otherParent", message: CHILDREN_MESSAGES.otherParentSameGender });
+  }
+
+  const fields: PersonFields[] = [];
+  sent.forEach((entry, index) => {
+    const child = entry && typeof entry === "object" ? (entry as Record<string, unknown>) : {};
+    const checked = checkPersonFields({ firstName: child.firstName, lastName: child.lastName, gender: child.gender });
+    if (checked.ok) fields.push(checked.value);
+    else for (const e of checked.errors) errors.push({ field: "children", message: CHILDREN_MESSAGES.child(index + 1, e.message) });
+  });
+  if (errors.length > 0) return c.json({ errors }, 422);
+
+  // 2.7.4: the man is the father and the woman the mother.
+  const father = person.gender === "MALE" ? person.id : (other?.id ?? null);
+  const mother = person.gender === "FEMALE" ? person.id : (other?.id ?? null);
+  const now = new Date().toISOString();
+  const ids = fields.map(() => crypto.randomUUID());
+  const inserts = fields.map((f, i) =>
+    db.insert(people).values({ id: ids[i]!, ...toColumns(f), fatherId: father, motherId: mother, createdAt: now, updatedAt: now }),
+  );
+  await runInOrder(db, [...inserts, db.run(refreshNames())]);
+  return c.json({ ids }, 201);
 }
 
 /** 5.2.3: the answer to "Who is your favourite hero?", compared without regard to case. */
